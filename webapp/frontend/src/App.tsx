@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '@/lib/api'
+import { api, AUTH_CHANGED_EVENT } from '@/lib/api'
 import type { AppStatus, SetupState } from '@/types'
 import AppLogin from '@/components/AppLogin'
 import SetupWizard from '@/components/SetupWizard'
@@ -10,9 +10,12 @@ export default function App() {
   const [setup, setSetup] = useState<SetupState | null>(null)
 
   useEffect(() => {
-    api.get<AppStatus>('/api/app/status')
+    const check = () => api.get<AppStatus>('/api/app/status')
       .then(setAppStatus)
       .catch(() => setAppStatus({ auth_required: false, authenticated: true }))
+    check()
+    window.addEventListener(AUTH_CHANGED_EVENT, check)
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, check)
   }, [])
 
   useEffect(() => {

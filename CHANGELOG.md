@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading
+
+- **Run `git pull` before `docker compose pull`.** The compose file now pins mosquitto, ring-mqtt and go2rtc to tested versions instead of following their `latest`.
+- **The webapp, the recorder and go2rtc no longer run as root.** They run as UID/GID 1000. On first start the webapp and recorder hand their existing files in `data/` and `config/go2rtc.yaml` over to that user, so nothing needs to be done by hand. A large recordings folder can make this first start take a little longer.
+- **Behind a reverse proxy** that rewrites the `Host` header without setting `X-Forwarded-Host`, set `ALLOWED_ORIGINS` to the address you open Ring Off with. Otherwise live video, events and saving settings are refused. Set `FORWARDED_ALLOW_IPS` to the proxy's IP so failed logins are counted per visitor.
+- **After changing the Home Assistant URL**, enter the access token again. The saved token is no longer sent to a different URL.
+- **A camera switched off under Settings → Cameras is now off everywhere.** Before, it was only hidden from the dashboard; its events were still logged, pushed and recorded. Switch it back on if you relied on that.
+
+### Security
+- Camera IDs are validated. A crafted ID could write an `exec:` source into `go2rtc.yaml` and run commands in the go2rtc container.
+- The Home Assistant token is dropped when the URL changes without a new token.
+- WebSockets and state-changing requests from other websites are refused (cross-site WebSocket hijacking, CSRF).
+- Notification and Home Assistant URLs can no longer point at the stack's own services, localhost or link-local addresses, and their error responses are no longer echoed.
+- A browser that has logged in before keeps a device cookie and cannot be locked out by someone else's failed logins.
+- Security headers: Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`.
+- Python dependencies are installed from hashed lock files, base images and GitHub Actions are pinned, and Dependabot proposes updates.
+- MQTT messages with a malformed device ID are ignored, and the recorder no longer creates folders from them.
+- Error responses no longer contain internal details (Ring sign-in, go2rtc proxy).
+- At most `MAX_MJPEG_STREAMS` (default 4) MJPEG fallback streams run at once.
+- An unfinished Ring two-step sign-in no longer keeps the Ring password in memory past its 5-minute limit.
+
+### Fixed
+- Passwords longer than 72 bytes returned HTTP 500. They now get a clear error message.
+- Changing the password logged out the browser that changed it and left the dashboard empty. It now stays logged in, other browsers are logged out, and their open live connections are closed.
+- **Log out** button in the settings.
+- An event could be lost when a browser connected or disconnected while it was being sent.
+- Saving cameras, loading the camera list and signing in to Ring no longer block the whole app while go2rtc or Docker is slow to answer.
+- When go2rtc cannot be reached, the dashboard says so instead of "No cameras found — is ring-mqtt running?". Failed clip deletions show an error instead of being ignored.
+- Push notifications and device alerts name the camera instead of showing its ID.
+- The recorder and the webapp now pick the same RTSP credentials when ring-mqtt's config has only a user or only a password.
+- CI runs ruff.
+
 ## [1.4.2] - 2026-11-16
 
 ### Upgrading

@@ -256,21 +256,20 @@ def test_an_unreachable_host_is_reported_not_raised(app, monkeypatch):
 
     monkeypatch.setattr(app.httpx, "AsyncClient", lambda **kw: Client())
     ok, detail = get(app.post_notification("https://ntfy.example/topic", "T", "B"))
-    assert ok is False and "name resolution failed" in detail
+    # The exception text is logged, not returned: it would reveal open ports.
+    assert ok is False and detail == "Could not reach ntfy.example"
 
 
-def test_setting_a_password_would_lock_setup_completion(app):
-    """The wizard sets the dashboard password on its final screen. Without
-    logging straight back in, the very next request is blocked by the password
-    just set and setup could never be marked complete."""
+def test_setting_a_password_keeps_the_wizard_logged_in(app):
+    """The wizard sets the dashboard password on its final screen. The browser
+    that sets it gets a fresh session, so setup can still be marked complete;
+    any other browser is locked out."""
     from fastapi.testclient import TestClient
     session = TestClient(app.app)
 
     session.post("/api/app/set-password", json={"password": "hunter2"})
-    assert session.post("/api/setup/complete", json={}).status_code == 401
-
-    session.post("/api/app/login", json={"password": "hunter2"})
     assert session.post("/api/setup/complete", json={}).status_code == 200
+    assert TestClient(app.app).post("/api/setup/complete", json={}).status_code == 401
 
 
 def test_ring_mqtt_without_a_token_does_not_block_setup(app, monkeypatch):

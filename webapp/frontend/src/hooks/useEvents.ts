@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DeviceStates, RingEvent } from '@/types'
+import { notifyAuthChanged } from '@/lib/api'
 
 export function useEvents(onNewEvent?: (e: RingEvent) => void) {
   const [events, setEvents] = useState<RingEvent[]>([])
@@ -41,10 +42,12 @@ export function useEvents(onNewEvent?: (e: RingEvent) => void) {
         if (ws?.readyState === WebSocket.OPEN) ws.send('ping')
       }, 30000)
 
-      ws.onclose = () => {
+      ws.onclose = (e) => {
         clearInterval(ping)
         if (closed) return
         setConnected(false)
+        // 1008: the server hung up because the session was revoked.
+        if (e.code === 1008) notifyAuthChanged()
         reconnectTimer = setTimeout(connect, 3000)
       }
     }

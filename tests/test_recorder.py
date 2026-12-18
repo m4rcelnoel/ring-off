@@ -240,3 +240,38 @@ def test_clips_are_written_with_faststart(rec, monkeypatch, tmp_path):
     cmd = seen["cmd"]
     assert cmd[cmd.index("-movflags") + 1] == "+faststart"
     assert cmd.index("-movflags") < cmd.index(str(tmp_path / "x.mp4"))
+
+
+# ── Audit N-07, N-08, N-12 ────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("device_id", ["..", "../x", "a/b", ""])
+def test_unsafe_device_ids_are_not_recorded(rec, monkeypatch, device_id):
+    started = []
+    monkeypatch.setattr(rec.subprocess, "Popen", lambda *a, **k: started.append(a))
+    rec.record(device_id, "ding")
+    assert started == []
+    assert not rec.VIDEO_PATH.exists() or list(rec.VIDEO_PATH.iterdir()) == []
+
+
+def test_a_disabled_camera_is_not_recorded(rec, monkeypatch):
+    rec.SETTINGS_FILE.write_text(json.dumps({"disabled_cameras": ["abc123"]}))
+    started = []
+    monkeypatch.setattr(rec.subprocess, "Popen", lambda *a, **k: started.append(a))
+    rec.record("abc123", "ding")
+    assert started == []
+
+
+@pytest.mark.parametrize("cfg", [
+    {"livestream_user": "cfg-user"},
+    {"livestream_pass": "cfg-pass"},
+    {"livestream_user": "cfg-user", "livestream_pass": "cfg-pass"},
+    {},
+])
+def test_recorder_and_webapp_pick_the_same_credentials(rec, app, ring_config, monkeypatch, cfg):
+    monkeypatch.setattr(rec, "RTSP_USER_ENV", "env-user")
+    monkeypatch.setattr(rec, "RTSP_PASS_ENV", "env-pass")
+    monkeypatch.setattr(app, "RTSP_USER", "env-user")
+    monkeypatch.setattr(app, "RTSP_PASS", "env-pass")
+    ring_config(**cfg)
+    rec.RING_MQTT_CONFIG.write_text(app.RING_MQTT_CONFIG.read_text())
+    assert rec.rtsp_credentials() == app._rtsp_credentials()

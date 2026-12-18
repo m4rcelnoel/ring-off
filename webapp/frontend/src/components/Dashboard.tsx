@@ -37,6 +37,7 @@ interface Toast { id: string; event: RingEvent; camera?: Camera }
 export default function Dashboard() {
   const [cameras, setCameras] = useState<Camera[]>([])
   const [loadingCams, setLoadingCams] = useState(true)
+  const [camerasError, setCamerasError] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [expandedCamera, setExpandedCamera] = useState<Camera | null>(null)
@@ -66,7 +67,15 @@ export default function Dashboard() {
 
   const loadCameras = async () => {
     setLoadingCams(true)
-    try { setCameras(await api.get<Camera[]>('/api/cameras')) }
+    try {
+      setCameras(await api.get<Camera[]>('/api/cameras'))
+      setCamerasError(null)
+    }
+    catch (e) {
+      // Not "no cameras": the list could not be loaded at all. Saying "is
+      // ring-mqtt running?" here sent people to the wrong service.
+      setCamerasError(e instanceof Error ? e.message : String(e))
+    }
     finally { setLoadingCams(false) }
   }
 
@@ -119,6 +128,13 @@ export default function Dashboard() {
             <div className={CAMERA_GRID}>
               <Skeleton className="aspect-video rounded-xl" />
               <Skeleton className="aspect-video rounded-xl" />
+            </div>
+          ) : camerasError ? (
+            <div role="alert" className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-3 text-center">
+              <span className="text-sm">Could not load cameras: {camerasError}</span>
+              <Button size="sm" variant="outline" onClick={loadCameras}>
+                <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Try again
+              </Button>
             </div>
           ) : cameras.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-2">

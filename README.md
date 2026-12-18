@@ -138,7 +138,7 @@ Navigate to **http://\<your-server-ip\>:8080**. The wizard walks you through it:
 
 The refresh token is saved to `data/ring-mqtt/ring-state.json`, and ring-mqtt is restarted within a few seconds to load it. You only need to do this once; the token persists across restarts.
 
-Afterwards, **Settings → Cameras** lets you rename a camera or hide it from the dashboard at any time — no need to re-run setup. **Run setup again** in the same panel replays the whole wizard if you want to re-check services or sign in to a different Ring account.
+Afterwards, **Settings → Cameras** lets you rename a camera or switch it off at any time — no need to re-run setup. **Run setup again** in the same panel replays the whole wizard if you want to re-check services or sign in to a different Ring account.
 
 > ring-mqtt also has its own token setup UI on port 55123. You no longer need it, and it is not published because it has no authentication. As a fallback if the in-app login fails, publish it temporarily in `docker-compose.override.yml` (`ring-mqtt: ports: ["55123:55123"]`) and remove it again afterwards.
 
@@ -177,7 +177,7 @@ Ring camera streams are served by **go2rtc**, which re-streams ring-mqtt's inter
 
 ### Manual setup (optional)
 
-To rename a camera or hide it, use **Settings → Cameras** in the web UI — no file editing needed. Editing `config/go2rtc.yaml` by hand is only for unusual setups, such as streams that point at other hardware; Ring Off leaves entries it did not create alone.
+To rename a camera or switch it off, use **Settings → Cameras** in the web UI — no file editing needed. Editing `config/go2rtc.yaml` by hand is only for unusual setups, such as streams that point at other hardware; Ring Off leaves entries it did not create alone.
 
 #### Finding your device IDs
 
@@ -255,7 +255,7 @@ These are worth knowing if you deviate from the default compose setup:
 | App password | — | Protect the dashboard with a bcrypt password |
 | Home Assistant URL / token | — | Enables the HA panel |
 | HA entity filter | `ring, doorbell` | Comma-separated terms matched against entity IDs and friendly names |
-| Cameras | all shown | Rename cameras or hide them from the dashboard |
+| Cameras | all on | Rename cameras or switch them off (no events, push or recordings) |
 
 Settings are stored in `data/webapp/settings.json` and take effect immediately — no restart needed.
 

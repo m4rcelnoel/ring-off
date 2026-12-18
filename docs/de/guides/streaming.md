@@ -18,7 +18,7 @@ Jede Kamerakarte hat einen **MJPEG**-Knopf. MJPEG wird von der Webapp mit ffmpeg
 
 Normalerweise musst du nichts einrichten. Ring Off beobachtet MQTT und trägt jede Kamera automatisch in `config/go2rtc.yaml` ein. Stack starten, anmelden – nach wenigen Sekunden sind die Kameras da.
 
-Umbenennen oder ausblenden geht unter **Settings → Cameras**, ganz ohne Dateien zu bearbeiten.
+Umbenennen oder ausschalten geht unter **Settings → Cameras**, ganz ohne Dateien zu bearbeiten.
 
 ## Akku-Kameras {#battery-cameras}
 

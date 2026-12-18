@@ -12,7 +12,7 @@ Zeigt, ob ring-mqtt bei Ring angemeldet ist. **Run setup again** startet den [Ei
 
 ## Cameras {#cameras}
 
-Kameras umbenennen oder im Dashboard ausblenden. Standardmäßig sind alle sichtbar.
+Kameras umbenennen oder ausschalten. Standardmäßig sind alle eingeschaltet. Eine ausgeschaltete Kamera ist überall aus: Sie verschwindet aus dem Dashboard, und ihre Bewegungs- und Klingel-Events werden nicht mehr gespeichert, gemeldet oder aufgenommen. Push-Benachrichtigungen nennen die Namen, die du hier vergibst.
 
 ## Video Recording {#recording}
 

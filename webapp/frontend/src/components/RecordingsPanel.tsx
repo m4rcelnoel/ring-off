@@ -61,6 +61,7 @@ export default function RecordingsPanel({ cameras }: Props) {
   const [loading, setLoading] = useState(true)
   const [playing, setPlaying] = useState<Clip | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const cameraName = (device_id: string) =>
     cameras.find(c => c.device_id === device_id)?.name ?? device_id
@@ -70,6 +71,9 @@ export default function RecordingsPanel({ cameras }: Props) {
     try {
       const data = await api.get<Clip[]>('/api/recordings')
       setClips(data)
+      setError(null)
+    } catch (e) {
+      setError(`Could not load recordings: ${e instanceof Error ? e.message : e}`)
     } finally {
       setLoading(false)
     }
@@ -84,8 +88,10 @@ export default function RecordingsPanel({ cameras }: Props) {
     try {
       await api.delete(`/api/recordings/${clip.device_id}/${clip.filename}`)
       setClips(prev => prev.filter(c => c.path !== clip.path))
-    } catch {
-      // ignore
+      setError(null)
+    } catch (e) {
+      // Used to be ignored: the clip simply stayed in the list, unexplained.
+      setError(`Could not delete ${clip.filename}: ${e instanceof Error ? e.message : e}`)
     } finally {
       setDeleting(null)
     }
@@ -99,7 +105,14 @@ export default function RecordingsPanel({ cameras }: Props) {
     )
   }
 
+  const errorBanner = error && (
+    <div role="alert" className="mx-4 my-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+      {error}
+    </div>
+  )
+
   if (!clips.length) {
+    if (errorBanner) return errorBanner
     return (
       <div className="flex flex-col items-center justify-center h-40 text-muted-foreground gap-2">
         <Video className="h-8 w-8 opacity-20" />
@@ -110,6 +123,7 @@ export default function RecordingsPanel({ cameras }: Props) {
 
   return (
     <>
+      {errorBanner}
       <div className="divide-y divide-border">
         {clips.map(clip => {
           const isPerson = clip.kind === 'motion' && clip.filename.includes('_motion')

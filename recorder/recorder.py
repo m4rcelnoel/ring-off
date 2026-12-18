@@ -7,6 +7,7 @@ so changes take effect immediately without restarting the container.
 
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -27,22 +28,32 @@ VIDEO_PATH      = Path(os.getenv("VIDEO_PATH", "/videos"))
 SETTINGS_FILE   = Path(os.getenv("SETTINGS_FILE", "/app/data/settings.json"))
 
 
+# Same whitelist as the webapp: the id comes from an MQTT topic and becomes a
+# directory name, so ".." or a slash would write clips outside VIDEO_PATH.
+DEVICE_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+def valid_device_id(device_id: str) -> bool:
+    return bool(DEVICE_ID_RE.fullmatch(device_id or ""))
+
+
 def rtsp_credentials() -> tuple[str, str]:
     """Read livestream credentials from ring-mqtt config (preferred) or env vars.
 
     ring-mqtt owns these credentials and runs its RTSP server unauthenticated
-    when they are unset — they are not the Ring account login.
+    when they are unset — they are not the Ring account login. Each value
+    falls back to its env var on its own, exactly as in the webapp
+    (_rtsp_credentials in webapp/main.py); requiring both used to make the two
+    services pick different credentials for a half-filled config.
     """
+    cfg: dict = {}
     if RING_MQTT_CONFIG.exists():
         try:
             cfg = json.loads(RING_MQTT_CONFIG.read_text())
-            user = cfg.get("livestream_user", "")
-            passwd = cfg.get("livestream_pass", "")
-            if user and passwd:
-                return user, passwd
-        except Exception:
-            pass
-    return RTSP_USER_ENV, RTSP_PASS_ENV
+        except Exception as exc:
+            print(f"Could not read {RING_MQTT_CONFIG}: {exc}")
+    return (cfg.get("livestream_user") or RTSP_USER_ENV,
+            cfg.get("livestream_pass") or RTSP_PASS_ENV)
 
 
 # Track active recordings per device to avoid duplicates
@@ -153,7 +164,15 @@ def _release(device_id: str) -> None:
 
 
 def record(device_id: str, kind: str) -> None:
+    if not valid_device_id(device_id):
+        print(f"Ignoring event for invalid device id {device_id!r}")
+        return
     settings = load_settings()
+
+    # Switched off in the webapp: off means no recordings either.
+    if device_id in set(settings.get("disabled_cameras") or []):
+        print(f"[{device_id}] camera is switched off, not recording")
+        return
 
     if kind == "motion" and not settings.get("record_motion", True):
         print(f"[{device_id}] motion recording disabled, skipping")

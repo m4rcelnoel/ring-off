@@ -1,1 +1,5 @@
+# Direct dependencies. The image installs requirements-lock.txt (exact versions with
+# hashes); after changing this file, regenerate it from this folder with:
+#   uv pip compile requirements.txt --universal --python-version 3.11 \
+#     --generate-hashes --no-header -o requirements-lock.txt
 paho-mqtt>=2.0.0
