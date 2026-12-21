@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When go2rtc cannot be reached, the dashboard says so instead of "No cameras found — is ring-mqtt running?". Failed clip deletions show an error instead of being ignored.
 - Push notifications and device alerts name the camera instead of showing its ID.
 - The recorder and the webapp now pick the same RTSP credentials when ring-mqtt's config has only a user or only a password.
+- Recorded clips had no sound. ffmpeg copied ring-mqtt's audio track into the file but wrote none of its packets. The recorder now encodes the audio and still copies the video.
 - CI runs ruff.
 
 ## [1.4.2] - 2026-11-16

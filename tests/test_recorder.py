@@ -242,6 +242,27 @@ def test_clips_are_written_with_faststart(rec, monkeypatch, tmp_path):
     assert cmd.index("-movflags") < cmd.index(str(tmp_path / "x.mp4"))
 
 
+def test_clips_keep_their_sound(rec, monkeypatch, tmp_path):
+    """A stream copy of ring-mqtt's AAC track writes no audio at all."""
+    seen = {}
+
+    class Proc:
+        returncode = 1
+        def communicate(self, timeout=None):
+            return b"", b"stop"
+
+    def popen(cmd, **kw):
+        seen["cmd"] = cmd
+        return Proc()
+
+    monkeypatch.setattr(rec.subprocess, "Popen", popen)
+    rec.run_ffmpeg("cam", tmp_path / "x.mp4", 5)
+    cmd = seen["cmd"]
+    assert cmd[cmd.index("-c:v") + 1] == "copy"
+    assert cmd[cmd.index("-c:a") + 1] == "aac"
+    assert "-c" not in cmd
+
+
 # ── Audit N-07, N-08, N-12 ────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("device_id", ["..", "../x", "a/b", ""])
