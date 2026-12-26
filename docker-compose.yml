@@ -42,7 +42,7 @@ services:
   # ── Optional: live camera streaming ───────────────────────────────────────
   # Remove or comment out this service if you only need events and recordings.
   go2rtc:
-    image: alexxit/go2rtc:1.9.15
+    image: alexxit/go2rtc:1.11.0
     container_name: ring-go2rtc
     # Not root: go2rtc runs exec: sources from its config, so a poisoned
     # go2rtc.yaml must not mean root in a container. It only reads /config.
