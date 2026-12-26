@@ -120,7 +120,11 @@ def run_ffmpeg(device_id: str, out: Path, duration: int) -> tuple[bool, str]:
         "-timeout", str(WAKE_TIMEOUT * 1_000_000),
         "-i", rtsp_url(device_id),
         "-t", str(duration),
-        "-c", "copy",
+        # The video is copied, the audio encoded again. ring-mqtt's AAC packets
+        # arrive without a keyframe flag, and a stream copy waits for one before
+        # it writes anything, so "-c copy" left every clip without sound.
+        "-c:v", "copy",
+        "-c:a", "aac", "-ac", "1", "-b:a", "64k",
         # Index (moov) at the front: without it the browser player shows the
         # first frame and stalls, because the index sits behind all the media.
         "-movflags", "+faststart",
