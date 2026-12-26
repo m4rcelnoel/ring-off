@@ -1472,6 +1472,22 @@ def _writable(path: Path) -> bool:
         return False
 
 
+def _config_writable() -> bool:
+    """Whether cameras can be added to go2rtc.yaml.
+
+    The app rewrites that file in place and the entrypoint hands over only the
+    file: config/ belongs to whoever cloned the repo. Probing the folder failed
+    on every host where that is not UID 1000, and blocked the setup wizard.
+    """
+    if not GO2RTC_CONFIG.exists():
+        return _writable(GO2RTC_CONFIG.parent)
+    try:
+        with GO2RTC_CONFIG.open("a"):
+            return True
+    except OSError:
+        return False
+
+
 def setup_is_complete() -> bool:
     return bool(load_settings().get("setup_complete"))
 
@@ -1546,8 +1562,8 @@ async def setup_preflight():
         f"No response from {GO2RTC_URL}. Everything else works; live video will not.",
         required=False)
 
-    add("config", "Camera config writable", _writable(GO2RTC_CONFIG.parent),
-        f"Cannot write to {GO2RTC_CONFIG.parent}. Cameras cannot be added automatically.")
+    add("config", "Camera config writable", _config_writable(),
+        f"Cannot write to {GO2RTC_CONFIG}. Cameras cannot be added automatically.")
 
     add("videos", "Recordings folder writable", _writable(VIDEO_PATH),
         f"Cannot write to {VIDEO_PATH}. Event clips cannot be saved.", required=False)

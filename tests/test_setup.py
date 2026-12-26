@@ -2,6 +2,9 @@
 
 import asyncio
 import json
+import os
+
+import pytest
 
 
 def get(coro):
@@ -80,6 +83,41 @@ def test_a_missing_broker_blocks_setup(app, monkeypatch):
     result = get(app.setup_preflight())
     assert result["ok"] is False
     assert next(c for c in result["checks"] if c["key"] == "mqtt")["ok"] is False
+
+
+def _config_check(app):
+    result = get(app.setup_preflight())
+    return next(c for c in result["checks"] if c["key"] == "config")
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file permissions")
+def test_config_check_looks_at_the_file_not_the_folder(app, monkeypatch, tmp_path):
+    """config/ belongs to whoever cloned the repo; only go2rtc.yaml is ours."""
+    folder = tmp_path / "foreign-config"
+    folder.mkdir()
+    cfg = folder / "go2rtc.yaml"
+    cfg.write_text("streams:\n")
+    monkeypatch.setattr(app, "GO2RTC_CONFIG", cfg)
+    folder.chmod(0o555)
+    try:
+        assert _config_check(app)["ok"] is True
+        cfg.chmod(0o444)
+        assert _config_check(app)["ok"] is False
+        assert cfg.read_text() == "streams:\n"
+    finally:
+        folder.chmod(0o755)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores file permissions")
+def test_config_check_fails_when_the_file_cannot_be_created(app, monkeypatch, tmp_path):
+    folder = tmp_path / "foreign-config"
+    folder.mkdir()
+    monkeypatch.setattr(app, "GO2RTC_CONFIG", folder / "go2rtc.yaml")
+    folder.chmod(0o555)
+    try:
+        assert _config_check(app)["ok"] is False
+    finally:
+        folder.chmod(0o755)
 
 
 def test_go2rtc_being_down_does_not_block_setup(app, monkeypatch):
