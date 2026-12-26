@@ -15,7 +15,7 @@ RUN node -p "require('./package.json').version" > /version.txt
 # ── Stage 2: Python backend ───────────────────────────────────────────────────
 # Pinned, like everything below: an unreviewed upstream update must not change
 # what ships (bcrypt 5 once turned long passwords into HTTP 500s).
-FROM python:3.11.18-slim
+FROM python:3.15.3-slim
 # Unbuffered, so print() diagnostics reach `docker compose logs` as they happen
 # instead of sitting in a buffer until it fills or the process exits.
 ENV PYTHONUNBUFFERED=1
