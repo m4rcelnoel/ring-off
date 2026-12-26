@@ -9,7 +9,7 @@
 | Ring account | any — a subscription is **not** required |
 | CPU | x86-64 or arm64 (e.g. Raspberry Pi 4/5) |
 
-Any machine that stays on works: a home server, a NAS with Docker, or a Raspberry Pi.
+Any machine that stays on works: a home server, a NAS with Docker, or a Raspberry Pi. Unraid works too, as confirmed by a community member.
 
 ## Quick start
 

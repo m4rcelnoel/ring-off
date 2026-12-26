@@ -98,6 +98,8 @@ Persistent data
 | Docker Compose | v2.20+ (plugin) |
 | Ring account | any — subscription **not** required |
 
+Runs on any machine with Docker that stays on: a home server, a NAS, or a Raspberry Pi. Unraid works too, as confirmed by a community member.
+
 ---
 
 ## Quick Start

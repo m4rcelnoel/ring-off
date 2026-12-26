@@ -9,7 +9,7 @@
 | Ring-Konto | beliebig – ein Abo ist **nicht** nötig |
 | CPU | x86-64 oder arm64 (z. B. Raspberry Pi 4/5) |
 
-Jeder Rechner, der durchläuft, reicht: Heimserver, NAS mit Docker oder Raspberry Pi.
+Jeder Rechner, der durchläuft, reicht: Heimserver, NAS mit Docker oder Raspberry Pi. Auch Unraid funktioniert, wie ein Mitglied der Community bestätigt hat.
 
 ## Schnellstart {#quick-start}
 
