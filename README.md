@@ -26,7 +26,7 @@ Other Ring cameras that work with [ring-mqtt](https://github.com/tsightler/ring-
 - **Live streams** — go2rtc's player negotiates WebRTC, MSE or MJPEG automatically, whichever the browser and network allow
 - **Snapshot previews** — camera cards show the latest JPEG thumbnail before you start a stream, sized to each camera's own aspect ratio
 - **Person detection** — motion events with an identified person get a distinct badge in the event feed
-- **Motion & ding recording** — clips saved locally on every event, configurable per type and duration
+- **Motion & ding recording** — clips with sound saved locally on every event, configurable per type and duration
 - **Recordings browser** — browse, play, and delete clips from the sidebar (bottom bar on phones)
 - **Clip retention policy** — auto-delete recordings older than a configurable number of days
 - **Push notifications** — ntfy.sh and Gotify support; per-event-type toggles for motion, ding, low battery, and connection lost
@@ -155,7 +155,7 @@ docker compose pull
 docker compose up -d
 ```
 
-`git pull` updates the compose file and `config/ring-mqtt-init.sh`; `docker compose pull` fetches the new images. Your data in `data/`, `config/go2rtc.yaml` and the settings made in the web UI are kept — no migration step is needed. Read the **Upgrading** notes in [CHANGELOG.md](CHANGELOG.md) before a minor-version update.
+`git pull` updates the compose file and `config/ring-mqtt-init.sh`; `docker compose pull` fetches the new images. mosquitto, ring-mqtt and go2rtc are pinned to tested versions in the compose file, so run `git pull` first. Your data in `data/`, `config/go2rtc.yaml` and the settings made in the web UI are kept — no migration step is needed. Read the **Upgrading** notes in [CHANGELOG.md](CHANGELOG.md) before a minor-version update.
 
 **Keep local changes out of `docker-compose.yml`.** If you edited it (a NAS path, an extra port, an environment variable), `git pull` stops with *"Your local changes … would be overwritten by merge"*. Move those changes into `docker-compose.override.yml` — Compose loads it automatically and git ignores it:
 
@@ -234,6 +234,10 @@ These are worth knowing if you deviate from the default compose setup:
 | `TZ` | `UTC` | Timezone for clip filenames and logs. Set it to match the UI, e.g. `TZ=Europe/Berlin` |
 | `WEBRTC_CANDIDATE_HOST` | the host the browser used | Address browsers use to reach port 8555 for WebRTC. Only needed behind a reverse proxy on another machine |
 | `WEBRTC_PORT` | `8555` | Published WebRTC port, if you map 8555 to something else on the host |
+| `ALLOWED_ORIGINS` | — | Comma-separated browser origins allowed to open the WebSockets and change settings, e.g. `https://ring.example.com`. Only needed if a reverse proxy rewrites `Host` without setting `X-Forwarded-Host` |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Your reverse proxy's IP, so failed logins are counted per visitor |
+| `MAX_MJPEG_STREAMS` | `4` | How many MJPEG fallback streams may run at once |
+| `APP_UID` / `APP_GID` | `1000` / `1000` | User and group the webapp and the recorder run as. Set both on both services |
 | `MQTT_HOST` / `MQTT_PORT` | `mosquitto` / `1883` | Broker for the webapp and recorder — see [Using an Existing MQTT Broker](#using-an-existing-mqtt-broker) |
 | `VIDEO_PATH` | `/videos` | Recordings folder inside the webapp and recorder containers |
 | `STREAM_WAKE_TIMEOUT` | `60` | Seconds to wait for a camera to start streaming — for the live view, the MJPEG fallback and recordings. Battery doorbells can need over 20 s |
@@ -317,6 +321,8 @@ services:
 ```
 
 Compose replaces the default `./data/videos:/videos` mount with this one, because both target `/videos`. Existing clips are not moved; copy `data/videos/*` to the NAS folder if you want to keep them.
+
+The webapp and the recorder run as UID/GID 1000, not as root, so that user needs write access to the share. If your NAS expects another user, set `APP_UID` and `APP_GID` on both services.
 
 Recordings are organised by device ID:
 
@@ -416,8 +422,8 @@ Pre-built multi-platform images (amd64 + arm64) are published to GitHub Containe
 
 | Image | Tags |
 |---|---|
-| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.4`, `1.4.2`, `staging` |
-| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.4`, `1.4.2`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.5`, `1.5.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.5`, `1.5.0`, `staging` |
 
 `latest` follows `main`, version tags are fixed releases, and `staging` is the pre-release branch. `docker-compose.yml` pulls `latest`; to pin a version, set `image:` for both services in `docker-compose.override.yml`.
 
@@ -580,7 +586,7 @@ docker compose restart mosquitto
    ```
 2. **Check the recording settings** — *Record on motion* and *Record on ding* in Settings. The log says `motion recording disabled, skipping` when one is off.
 3. **Check disk space** — the recorder stops below 512 MB free on the recordings volume and logs how much is left.
-4. **Verify the `VIDEO_PATH` volume is writable** — the recorder container must be able to write to `/videos`. On a NAS, both the recorder and the webapp need the mount (see [NAS Recording](#nas-recording)).
+4. **Verify the `VIDEO_PATH` volume is writable** — the recorder runs as UID 1000 (`APP_UID`) and must be able to write to `/videos`. On a NAS, both the recorder and the webapp need the mount (see [NAS Recording](#nas-recording)).
 5. **A clip was skipped** — one recording per camera runs at a time; an event during a running clip is skipped. Failed attempts are retried three times and logged with ffmpeg's last error line.
 
 ---
@@ -607,9 +613,9 @@ Work lands on `staging` first; `main` only ever receives merges from it.
 
 | Branch | CI | Image tag |
 |---|---|---|
-| `staging` | tests + typecheck, then build | `ghcr.io/…:staging` |
-| `main` | tests + typecheck, then build | `ghcr.io/…:main` and `:latest` |
-| tag `v*` | — | `:1.4.2`, `:1.4` + GitHub release |
+| `staging` | lint, tests + typecheck, then build | `ghcr.io/…:staging` |
+| `main` | lint, tests + typecheck, then build | `ghcr.io/…:main` and `:latest` |
+| tag `v*` | — | `:1.5.0`, `:1.5` + GitHub release |
 
 `main` is protected: no direct pushes, and the `Tests` job has to be green before a pull request can be merged. To try a change before it reaches `main`, point the images at `:staging` in `docker-compose.override.yml`:
 
@@ -649,13 +655,14 @@ Override any variable by exporting it first, e.g. `PORT=8081 ./dev.sh`.
 
 ```bash
 pip install -r webapp/requirements.txt -r recorder/requirements.txt -r requirements-dev.txt
+ruff check .
 pytest
 ```
 
 The suite runs without Docker, a broker or a Ring account: MQTT topic handling is
 driven through the real `on_message` callback with a stubbed connection, and every
-config path is redirected to a temporary directory. CI runs it, together with a
-frontend typecheck, before any image is built.
+config path is redirected to a temporary directory. CI runs it, together with
+ruff and a frontend typecheck, before any image is built.
 
 ### Frontend hot-reload
 

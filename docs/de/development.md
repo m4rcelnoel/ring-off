@@ -6,9 +6,9 @@
 
 | Branch | CI | Image-Tag |
 |---|---|---|
-| `staging` | Tests + Typecheck, dann Build | `ghcr.io/…:staging` |
-| `main` | Tests + Typecheck, dann Build | `ghcr.io/…:main` und `:latest` |
-| Tag `v*` | – | `:1.4.2`, `:1.4` + GitHub-Release |
+| `staging` | Lint, Tests + Typecheck, dann Build | `ghcr.io/…:staging` |
+| `main` | Lint, Tests + Typecheck, dann Build | `ghcr.io/…:main` und `:latest` |
+| Tag `v*` | – | `:1.5.0`, `:1.5` + GitHub-Release |
 
 `main` ist geschützt: keine direkten Pushes, und der Job `Tests` muss grün sein, bevor ein Pull Request gemergt werden kann. Um eine Änderung vor `main` auszuprobieren, zeig die Images in `docker-compose.override.yml` auf `:staging`:
 
@@ -60,10 +60,11 @@ npm run dev   # läuft auf :5173 mit Proxy auf :8080
 
 ```bash
 pip install -r webapp/requirements.txt -r recorder/requirements.txt -r requirements-dev.txt
+ruff check .
 pytest
 ```
 
-Die Tests laufen ohne Docker, Broker oder Ring-Konto: Die MQTT-Verarbeitung wird über den echten `on_message`-Callback mit einer simulierten Verbindung getestet, und jeder Config-Pfad zeigt auf ein temporäres Verzeichnis. Die CI führt sie zusammen mit einem Typecheck des Frontends aus, bevor ein Image gebaut wird.
+Die Tests laufen ohne Docker, Broker oder Ring-Konto: Die MQTT-Verarbeitung wird über den echten `on_message`-Callback mit einer simulierten Verbindung getestet, und jeder Config-Pfad zeigt auf ein temporäres Verzeichnis. Die CI führt sie zusammen mit ruff und einem Typecheck des Frontends aus, bevor ein Image gebaut wird.
 
 ## Diese Dokumentation {#these-docs}
 

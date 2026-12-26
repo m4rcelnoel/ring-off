@@ -52,6 +52,10 @@ Trage danach denselben Benutzer und dasselbe Passwort in die `mqtt_url` von ring
 
 Schalte **Password Protection** in den [Einstellungen](/de/configuration/settings#access) ein, um einen Login vor das Dashboard zu schalten. Wenn Ring Off von außerhalb deines Heimnetzes erreichbar ist, solltest du das tun – und einen Reverse Proxy mit HTTPS davorsetzen.
 
+## Benutzer der Container {#container-users}
+
+Webapp, Recorder und go2rtc laufen nicht als root, sondern als UID/GID 1000. Beim Start übergeben Webapp und Recorder ihre Dateien in `data/` und `config/go2rtc.yaml` an diesen Benutzer. Einen anderen Benutzer für diese beiden legst du mit [`APP_UID` und `APP_GID`](/de/configuration/environment#rarely-needed) fest.
+
 ## Docker-Socket {#docker-socket}
 
 Die Webapp bindet `/var/run/docker.sock` **nicht** ein. Das wäre Zugriff mit Root-Rechten auf den Host – und genau dieser Container verarbeitet Eingaben aus dem Browser.

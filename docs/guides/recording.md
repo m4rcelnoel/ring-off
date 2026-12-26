@@ -12,6 +12,7 @@ Configure it in [Settings → Video Recording](/configuration/settings#recording
 
 A few rules worth knowing:
 
+- Clips contain **sound** if the camera sends it. There is no switch for it, so check whether you may record audio where the camera is.
 - One recording per camera runs at a time. An event that arrives while a clip is still recording is skipped.
 - A failed attempt is retried three times; the log shows ffmpeg's last error line.
 - The recorder stops recording when less than **512 MB** is free on the recordings volume, and logs how much is left.
@@ -55,7 +56,7 @@ Compose replaces the default `./data/videos:/videos` mount with this one, becaus
 Clips are not moved automatically. Copy `data/videos/*` to the NAS folder if you want to keep them.
 :::
 
-The NAS share must be mounted on the Docker host (e.g. via `/etc/fstab`) before the containers start, and the containers must be able to write to it.
+The NAS share must be mounted on the Docker host (e.g. via `/etc/fstab`) before the containers start, and the containers must be able to write to it. They run as UID/GID 1000, not as root. If your NAS expects another user, set [`APP_UID` and `APP_GID`](/configuration/environment#rarely-needed) on both services.
 
 ## Turning recording off
 

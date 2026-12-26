@@ -79,6 +79,7 @@ docker compose up -d
 
 | Variable | Dienst | Standard | Beschreibung |
 |---|---|---|---|
+| `APP_UID` / `APP_GID` | webapp, recorder | `1000` / `1000` | Benutzer und Gruppe, unter denen die Container laufen. Beim Start übergeben sie ihre Datenordner an diesen Benutzer. Setze beide bei beiden Diensten, z. B. für eine [NAS-Freigabe](/de/guides/recording#store-recordings-on-a-nas), die einen anderen Benutzer erwartet. |
 | `RING_CONTAINER` | webapp | `ring-mqtt` | Container, der nach einer Ring-Anmeldung neu gestartet wird – nur, wenn du den Docker-Socket einbindest. Siehe [Docker-Socket](/de/configuration/ports#docker-socket). |
 | `GO2RTC_CONTAINER` | webapp | `ring-go2rtc` | Container, der bei einer neuen Kamera neu gestartet wird – nur mit eingebundenem Docker-Socket. |
 | `APP_VERSION` | webapp | aus dem Image | Überschreibt die Version, die in der Oberfläche angezeigt und an Ring gesendet wird. Wird normalerweise beim Bauen ins Image geschrieben. |

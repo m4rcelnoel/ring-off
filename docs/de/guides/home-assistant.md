@@ -6,7 +6,7 @@ Ring Off kann deine Ring-bezogenen Entitäten aus Home Assistant in einem eigene
 
 1. Öffne in Home Assistant dein **Profil → Sicherheit** und erstelle einen **langlebigen Zugriffstoken** (Long-Lived Access Token).
 2. Öffne in Ring Off die **Settings** und trage unter **Home Assistant → URL** deine HA-Adresse ein, z. B. `http://homeassistant.local:8123`.
-3. Füge den Token unter **Long-Lived Access Token** ein und speichere.
+3. Füge den Token unter **Long-Lived Access Token** ein und speichere. Änderst du später die URL, gib den Token erneut ein.
 
 Der Bereich **HA** in der Seitenleiste (am Handy in der unteren Leiste) zeigt dann die passenden Entitäten.
 

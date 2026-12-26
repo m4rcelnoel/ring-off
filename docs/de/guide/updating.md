@@ -7,10 +7,10 @@ docker compose pull
 docker compose up -d
 ```
 
-`git pull` aktualisiert die Compose-Datei und `config/ring-mqtt-init.sh`, `docker compose pull` holt die neuen Images. Deine Daten in `data/`, `config/go2rtc.yaml` und die Einstellungen aus der Weboberfläche bleiben erhalten – ein Migrationsschritt ist nicht nötig.
+`git pull` aktualisiert die Compose-Datei und `config/ring-mqtt-init.sh`, `docker compose pull` holt die neuen Images. mosquitto, ring-mqtt und go2rtc sind in der Compose-Datei auf getestete Versionen festgelegt, führe `git pull` also zuerst aus. Deine Daten in `data/`, `config/go2rtc.yaml` und die Einstellungen aus der Weboberfläche bleiben erhalten – ein Migrationsschritt ist nicht nötig.
 
 ::: warning Vor einem Minor-Update
-Lies vor einem Sprung von z. B. 1.3 auf 1.4 die Hinweise unter **Upgrading** im [Changelog](https://github.com/m4rcelnoel/ring-off/blob/main/CHANGELOG.md).
+Lies vor einem Sprung von z. B. 1.4 auf 1.5 die Hinweise unter **Upgrading** im [Changelog](https://github.com/m4rcelnoel/ring-off/blob/main/CHANGELOG.md).
 :::
 
 ## „Your local changes would be overwritten by merge“ {#your-local-changes-would-be-overwritten-by-merge}
@@ -39,19 +39,19 @@ Fertige Images für amd64 und arm64 liegen in der GitHub Container Registry:
 
 | Image | Tags |
 |---|---|
-| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.4`, `1.4.2`, `staging` |
-| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.4`, `1.4.2`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.5`, `1.5.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.5`, `1.5.0`, `staging` |
 
 - `latest` folgt `main`
-- Versions-Tags (`1.4.2`, `1.4`) sind feste Releases
+- Versions-Tags (`1.5.0`, `1.5`) sind feste Releases
 - `staging` ist der Vorabversions-Branch
 
 `docker-compose.yml` zieht `latest`. Um eine Version festzuhalten, setze `image:` für beide Dienste in `docker-compose.override.yml`:
 
 ```yaml
 services:
-  webapp:   { image: ghcr.io/m4rcelnoel/ring-off-webapp:1.4.2 }
-  recorder: { image: ghcr.io/m4rcelnoel/ring-off-recorder:1.4.2 }
+  webapp:   { image: ghcr.io/m4rcelnoel/ring-off-webapp:1.5.0 }
+  recorder: { image: ghcr.io/m4rcelnoel/ring-off-recorder:1.5.0 }
 ```
 
 Wie du die Images selbst baust, steht unter [Entwicklung](/de/development#build-from-source).

@@ -38,6 +38,6 @@ https://gotify.deinhost.de/message?token=DEIN_APP_TOKEN
 
 Im Schritt **Alerts** des Einrichtungsassistenten gibt es den Knopf **Send a test notification**, der den genauen HTTP-Status meldet. Du erreichst ihn über **Settings → Run setup again**.
 
-Die Nachricht wird vom **Server** verschickt, nicht von deinem Browser – der Benachrichtigungsdienst muss also von dem Rechner aus erreichbar sein, auf dem Ring Off läuft.
+Die Nachricht wird vom **Server** verschickt, nicht von deinem Browser – der Benachrichtigungsdienst muss also von dem Rechner aus erreichbar sein, auf dem Ring Off läuft. `localhost` und die eigenen Dienste von Ring Off werden abgelehnt; für einen Server auf demselben Rechner nimm dessen Adresse im Heimnetz.
 
 Es kommt nichts an? Siehe [Push-Benachrichtigungen kommen nicht an](/de/troubleshooting#push-notifications-are-not-delivered).

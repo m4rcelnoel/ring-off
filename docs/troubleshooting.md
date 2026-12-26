@@ -70,7 +70,7 @@ The `${RTSP_USER}` placeholders came from `.env`, and your Ring account email/pa
 1. **Check the recorder logs:** `docker compose logs recorder`
 2. **Check the recording settings** — *Record on Motion* and *Record on Doorbell*. The log says `motion recording disabled, skipping` when one is off.
 3. **Check disk space** — the recorder stops below 512 MB free on the recordings volume and logs how much is left.
-4. **Check the volume is writable** — the recorder must be able to write to `/videos`. On a NAS, both the recorder and the webapp need the mount — see [Recording & NAS](/guides/recording#store-recordings-on-a-nas).
+4. **Check the volume is writable** — the recorder runs as UID 1000 ([`APP_UID`](/configuration/environment#rarely-needed)) and must be able to write to `/videos`. On a NAS, both the recorder and the webapp need the mount — see [Recording & NAS](/guides/recording#store-recordings-on-a-nas).
 5. **A clip was skipped** — one recording per camera runs at a time; an event during a running clip is skipped. Failed attempts are retried three times and logged with ffmpeg's last error line.
 
 ## Push notifications are not delivered
