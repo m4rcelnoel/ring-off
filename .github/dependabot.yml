@@ -1,0 +1,30 @@
+# Versions are pinned everywhere (images, Python lock files, GitHub Actions by
+# commit SHA), so nothing changes behind our back. Dependabot proposes the
+# updates as pull requests instead, where the tests run before anything ships.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories: ["/webapp", "/recorder"]
+    schedule: { interval: weekly }
+    groups:
+      python: { patterns: ["*"] }
+
+  - package-ecosystem: npm
+    directories: ["/webapp/frontend", "/docs"]
+    schedule: { interval: weekly }
+    groups:
+      npm: { patterns: ["*"] }
+
+  - package-ecosystem: docker
+    directories: ["/webapp", "/recorder"]
+    schedule: { interval: weekly }
+
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule: { interval: weekly }
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }

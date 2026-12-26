@@ -8,7 +8,7 @@ Shows whether ring-mqtt is signed in to Ring. **Run setup again** replays the [s
 
 ## Cameras
 
-Rename cameras or hide them from the dashboard. All cameras are shown by default.
+Rename cameras or switch them off. All cameras are on by default. A camera you switch off is off everywhere: it disappears from the dashboard, and its motion and doorbell events are no longer logged, pushed or recorded. Push notifications use the names you give here.
 
 ## Video Recording {#recording}
 

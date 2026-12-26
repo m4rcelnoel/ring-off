@@ -9,7 +9,7 @@
 | Ring-Konto | beliebig – ein Abo ist **nicht** nötig |
 | CPU | x86-64 oder arm64 (z. B. Raspberry Pi 4/5) |
 
-Jeder Rechner, der durchläuft, reicht: Heimserver, NAS mit Docker oder Raspberry Pi.
+Jeder Rechner, der durchläuft, reicht: Heimserver, NAS mit Docker oder Raspberry Pi. Auch Unraid funktioniert, wie ein Mitglied der Community bestätigt hat.
 
 ## Schnellstart {#quick-start}
 
@@ -47,7 +47,7 @@ Die Schritte heißen in der App so (die Oberfläche ist auf Englisch):
 
 Der Ring-Refresh-Token wird in `data/ring-mqtt/ring-state.json` gespeichert, und ring-mqtt wird innerhalb weniger Sekunden neu gestartet, um ihn zu laden. Du musst dich nur einmal anmelden; der Token übersteht Neustarts.
 
-Danach kannst du unter **Settings → Cameras** jederzeit Kameras umbenennen oder ausblenden. **Run setup again** im selben Bereich startet den ganzen Assistenten neu, z. B. um dich mit einem anderen Ring-Konto anzumelden.
+Danach kannst du unter **Settings → Cameras** jederzeit Kameras umbenennen oder ausschalten. **Run setup again** im selben Bereich startet den ganzen Assistenten neu, z. B. um dich mit einem anderen Ring-Konto anzumelden.
 
 ::: details Die eigene Token-Oberfläche von ring-mqtt (Port 55123)
 ring-mqtt hat eine eigene Seite zur Token-Einrichtung auf Port 55123. Du brauchst sie nicht, und sie ist nicht freigegeben, weil sie keinerlei Anmeldung hat. Falls die Anmeldung in Ring Off scheitert, kannst du sie vorübergehend in `docker-compose.override.yml` freigeben und danach wieder entfernen:

@@ -35,12 +35,23 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "restart_go2rtc", lambda: None)
     monkeypatch.setattr(main, "restart_ring_mqtt", lambda: None)
 
+    # No DNS from tests (slow, and .local names hang on mDNS). IP literals
+    # resolve to themselves; tests that need a name mapped override this.
+    async def resolve(host):
+        import ipaddress
+        try:
+            return {str(ipaddress.ip_address(host))}
+        except ValueError:
+            return {"127.0.0.1"} if host == "localhost" else set()
+    monkeypatch.setattr(main, "_resolve", resolve)
+
     main.events.clear()
     main.device_states.clear()
     main.snapshots.clear()
     main.motion_attrs.clear()
     main.ws_clients.clear()
     main.app_sessions.clear()
+    main._ws_sessions.clear()
     main._login_attempts.clear()
     main.pending_auth.clear()
     main._settings_cache = None
@@ -49,6 +60,8 @@ def app(tmp_path, monkeypatch):
     main._low_battery_notified.clear()
     main._device_availability.clear()
     main._loop = None
+    main._credential_sync_stamp = None
+    main._mjpeg_open = 0
 
     return main
 

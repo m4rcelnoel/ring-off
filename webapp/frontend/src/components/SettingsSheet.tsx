@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, CheckCircle2 } from 'lucide-react'
+import { Loader2, CheckCircle2, LogOut } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,6 +29,9 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
   const [error, setError] = useState('')
   const [pwSaving, setPwSaving] = useState(false)
   const [pwSaved, setPwSaved] = useState(false)
+
+  const normUrl = (u: string) => u.trim().replace(/\/+$/, '')
+  const haUrlChanged = settings != null && normUrl(haUrl) !== normUrl(settings.ha_url ?? '')
 
   useEffect(() => {
     if (!open) return
@@ -89,6 +92,11 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
     }
   }
 
+  async function logout() {
+    try { await api.post('/api/app/logout', {}) } catch { /* reload shows the truth */ }
+    location.reload()
+  }
+
   const toggle = (key: 'record_motion' | 'record_ding' | 'notify_on_motion' | 'notify_on_ding' | 'notify_on_low_battery' | 'notify_on_connection_lost', val: boolean) =>
     setSettings(s => s ? { ...s, [key]: val } : s)
 
@@ -125,7 +133,7 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Cameras</h3>
             <p className="text-xs text-muted-foreground">
-              Rename a camera or hide it from the dashboard. Changes apply immediately — no restart, no re-running setup.
+              Rename a camera or switch it off. A switched-off camera is gone from the dashboard and no longer logs, pushes or records events. Changes apply immediately — no restart, no re-running setup.
             </p>
             {open && <CameraEditor confirmInline onSaved={onCamerasChanged} />}
           </div>
@@ -281,10 +289,12 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
             <div className="space-y-2">
               <Label htmlFor="ha-token">Long-Lived Access Token</Label>
               <Input id="ha-token" type="password"
-                placeholder={settings?.ha_token_set ? '(saved — enter new to update)' : 'Paste token here'}
+                placeholder={settings?.ha_token_set && !haUrlChanged ? '(saved — enter new to update)' : 'Paste token here'}
                 value={haToken} onChange={e => setHaToken(e.target.value)} />
               <p className="text-xs text-muted-foreground">
-                Create one in HA → Profile → Long-Lived Access Tokens
+                {settings?.ha_token_set && haUrlChanged && !haToken
+                  ? 'The saved token is only sent to the URL it was entered for. Enter it again for the new URL.'
+                  : 'Create one in HA → Profile → Long-Lived Access Tokens'}
               </p>
             </div>
 
@@ -366,6 +376,13 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
               {pwSaved && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
               {pwSaved ? 'Saved!' : settings?.app_password_set ? 'Update Password' : 'Set Password'}
             </Button>
+
+            {settings?.app_password_set && (
+              <Button variant="ghost" className="w-full text-muted-foreground" onClick={logout}>
+                <LogOut className="h-4 w-4" />
+                Log out of this browser
+              </Button>
+            )}
           </div>
 
         </div>

@@ -18,7 +18,7 @@ Every camera card has an **MJPEG** button. MJPEG is transcoded by the webapp wit
 
 You normally don't configure anything. Ring Off watches MQTT for cameras and adds each one to `config/go2rtc.yaml` automatically. Start the stack, sign in, and the cameras appear within a few seconds.
 
-To rename or hide a camera, use **Settings → Cameras** — no file editing needed.
+To rename or switch off a camera, use **Settings → Cameras** — no file editing needed.
 
 ## Battery cameras
 

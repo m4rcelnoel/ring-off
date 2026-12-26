@@ -1,0 +1,13 @@
+# Override for re-testing N-04..N-12. ring-mqtt is never started (no contact
+# with Ring); "rtsp-hang" answers as ring-mqtt:8554 and just holds connections
+# open, like a battery camera that takes long to wake.
+services:
+  ring-mqtt:
+    profiles: ["never"]
+  rtsp-hang:
+    image: python:3.11-slim
+    container_name: audit-ringoff-rtsp-hang
+    networks:
+      default:
+        aliases: [ring-mqtt]
+    command: ["python", "-u", "-c", "import asyncio\nasync def h(r, w):\n    print('rtsp connection', flush=True)\n    await r.read()\nasync def m():\n    s = await asyncio.start_server(h, '0.0.0.0', 8554)\n    await s.serve_forever()\nasyncio.run(m())"]

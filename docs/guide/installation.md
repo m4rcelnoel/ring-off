@@ -9,7 +9,7 @@
 | Ring account | any — a subscription is **not** required |
 | CPU | x86-64 or arm64 (e.g. Raspberry Pi 4/5) |
 
-Any machine that stays on works: a home server, a NAS with Docker, or a Raspberry Pi.
+Any machine that stays on works: a home server, a NAS with Docker, or a Raspberry Pi. Unraid works too, as confirmed by a community member.
 
 ## Quick start
 
@@ -45,7 +45,7 @@ Go to **`http://<your-server-ip>:8080`** and follow the setup wizard.
 
 The Ring refresh token is saved to `data/ring-mqtt/ring-state.json`, and ring-mqtt is restarted within a few seconds to load it. You only need to sign in once; the token survives restarts.
 
-Afterwards, **Settings → Cameras** lets you rename or hide a camera at any time. **Run setup again** in the same panel replays the whole wizard, e.g. to sign in to a different Ring account.
+Afterwards, **Settings → Cameras** lets you rename or switch off a camera at any time. **Run setup again** in the same panel replays the whole wizard, e.g. to sign in to a different Ring account.
 
 ::: details ring-mqtt's own token UI (port 55123)
 ring-mqtt has its own token setup page on port 55123. You don't need it, and it isn't published because it has no authentication. As a fallback if the in-app sign-in fails, publish it temporarily in `docker-compose.override.yml` and remove it again afterwards:

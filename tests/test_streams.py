@@ -1,5 +1,8 @@
 """RTSP URL construction, go2rtc config handling and camera auto-discovery."""
 
+import asyncio as _asyncio
+import json as _json
+
 
 # ── RTSP URLs ─────────────────────────────────────────────────────────────────
 
@@ -139,8 +142,6 @@ def test_restart_is_the_fallback_when_the_api_fails(app, monkeypatch):
 
 # ── WebRTC candidates and video proxy lifecycle ──────────────────────────────
 
-import asyncio as _asyncio
-import json as _json
 
 
 def test_candidates_use_the_host_the_browser_used(app):

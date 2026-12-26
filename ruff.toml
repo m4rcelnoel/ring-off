@@ -1,0 +1,9 @@
+# Lint run by CI (see .github/workflows/docker-build.yml). Deliberately a small
+# rule set: pyflakes, syntax-level pycodestyle errors and bugbear. Style rules
+# and the blanket "no except Exception" checks would mostly flag the
+# best-effort handlers this app relies on (MQTT callbacks, cleanup paths).
+target-version = "py311"
+extend-exclude = ["audit", "docs", "site", "webapp/frontend"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B"]

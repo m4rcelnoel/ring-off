@@ -1,0 +1,73 @@
+# Isolated audit stack. Run from repo root:
+#   docker compose -p audit-ringoff -f audit/docker-compose.audit.yml up -d --build
+# Own container names, own data under audit/env, ports 28080/28555 on 127.0.0.1 only.
+# No Ring token is present, so ring-mqtt never contacts Ring. Notifications/HA go to "mock".
+name: audit-ringoff
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.1.2-alpine
+    container_name: audit-ringoff-mosquitto
+    volumes:
+      - ./env/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./env/data/mosquitto:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 1883 -t '$$SYS/#' -C 1 -i healthcheck --quiet 2>/dev/null"]
+      interval: 5s
+      retries: 10
+  ring-mqtt:
+    image: tsightler/ring-mqtt:5.9.3
+    container_name: audit-ringoff-ring-mqtt
+    entrypoint: ["/bin/sh", "/ring-mqtt-init.sh"]
+    volumes:
+      - ./env/data/ring-mqtt:/data
+      - ../config/ring-mqtt-init.sh:/ring-mqtt-init.sh:ro
+    depends_on:
+      mosquitto: {condition: service_healthy}
+  go2rtc:
+    image: alexxit/go2rtc:1.9.15
+    user: "1000:1000"
+    container_name: audit-ringoff-go2rtc
+    volumes:
+      - ./env/config:/config:ro
+  webapp:
+    build: ../webapp
+    image: ring-off-webapp:audit
+    container_name: audit-ringoff-webapp
+    ports: ["127.0.0.1:28080:8080"]
+    volumes:
+      - ./env/config:/config
+      - ./env/data/ring-mqtt:/ring-mqtt-data
+      - ./env/data/webapp:/app/data
+      - ./env/data/videos:/videos
+    environment:
+      - MQTT_HOST=mosquitto
+      - GO2RTC_URL=http://go2rtc:1984
+      - GO2RTC_WS_URL=ws://go2rtc:1984
+      - GO2RTC_CONFIG=/config/go2rtc.yaml
+      - GO2RTC_CONTAINER=audit-ringoff-go2rtc
+      - RING_CONTAINER=audit-ringoff-ring-mqtt
+      - RING_MQTT_CONFIG=/ring-mqtt-data/config.json
+      - RTSP_HOST=ring-mqtt
+      - VIDEO_PATH=/videos
+    depends_on:
+      mosquitto: {condition: service_healthy}
+  recorder:
+    build: ../recorder
+    image: ring-off-recorder:audit
+    container_name: audit-ringoff-recorder
+    volumes:
+      - ./env/data/videos:/videos
+      - ./env/data/webapp:/app/data:ro
+      - ./env/data/ring-mqtt:/ring-mqtt-data:ro
+    environment:
+      - MQTT_HOST=mosquitto
+      - RTSP_HOST=ring-mqtt
+      - VIDEO_PATH=/videos
+      - SETTINGS_FILE=/app/data/settings.json
+    depends_on:
+      mosquitto: {condition: service_healthy}
+  mock:
+    image: python:3.11-slim
+    container_name: audit-ringoff-mock
+    command: ["python", "-u", "/srv/server.py"]
+    volumes: ["./mock/server.py:/srv/server.py:ro"]

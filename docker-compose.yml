@@ -1,7 +1,7 @@
 services:
 
   mosquitto:
-    image: eclipse-mosquitto:2
+    image: eclipse-mosquitto:2.1.2-alpine
     container_name: ring-mosquitto
     restart: unless-stopped
     # Not published. The broker allows anonymous access, so exposing it would
@@ -19,7 +19,7 @@ services:
       start_period: 5s
 
   ring-mqtt:
-    image: tsightler/ring-mqtt
+    image: tsightler/ring-mqtt:5.9.3
     container_name: ring-mqtt
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/ring-mqtt-init.sh"]
@@ -42,8 +42,11 @@ services:
   # ── Optional: live camera streaming ───────────────────────────────────────
   # Remove or comment out this service if you only need events and recordings.
   go2rtc:
-    image: alexxit/go2rtc
+    image: alexxit/go2rtc:1.9.15
     container_name: ring-go2rtc
+    # Not root: go2rtc runs exec: sources from its config, so a poisoned
+    # go2rtc.yaml must not mean root in a container. It only reads /config.
+    user: "1000:1000"
     restart: unless-stopped
     ports:
       # WebRTC media — the browser connects here directly, so this one must be

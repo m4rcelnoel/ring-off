@@ -1,3 +1,7 @@
+# Direct dependencies. The image installs requirements-lock.txt (exact versions with
+# hashes); after changing this file, regenerate it from this folder with:
+#   uv pip compile requirements.txt --universal --python-version 3.11 \
+#     --generate-hashes --no-header -o requirements-lock.txt
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 ring-doorbell[listen]>=0.9.0

@@ -33,7 +33,10 @@ The **Service** column says which container reads a variable. Where both do — 
 |---|---|---|---|
 | `TZ` | webapp, recorder | `UTC` | Timezone for clip filenames and logs. Set it to match the UI, e.g. `Europe/Berlin`. |
 | `WEBRTC_CANDIDATE_HOST` | webapp | host the browser used | Address browsers use to reach port 8555 for WebRTC. Only needed behind a reverse proxy on another machine — set it to the Docker host's IP. |
+| `FORWARDED_ALLOW_IPS` | webapp | `127.0.0.1` | Behind a reverse proxy: its IP (or `*` if only the proxy can reach port 8080). The webapp then sees each visitor's real IP, so failed logins are counted per visitor instead of for everyone at once. |
+| `ALLOWED_ORIGINS` | webapp | — | Comma-separated browser origins allowed to open the live-video and event WebSockets and to change settings, e.g. `https://ring.example.com`. Requests from any other site are refused. Only needed if your reverse proxy rewrites the `Host` header without setting `X-Forwarded-Host`. |
 | `WEBRTC_PORT` | webapp | `8555` | Published WebRTC port, if you map 8555 to something else on the host. |
+| `MAX_MJPEG_STREAMS` | webapp | `4` | How many MJPEG fallback streams (`/stream/…`) may run at once. Each one is an ffmpeg process that wakes the camera; further requests get HTTP 503 until one ends. |
 | `STREAM_WAKE_TIMEOUT` | webapp, recorder | `60` | Seconds to wait for a camera to start streaming — for the live view, the MJPEG fallback and recordings. Battery doorbells can need over 20 s. |
 | `MQTT_HOST` | webapp, recorder | `mosquitto` | MQTT broker host. See [Existing MQTT broker](/guides/mqtt-broker). |
 | `MQTT_PORT` | webapp, recorder | `1883` | MQTT broker port. |

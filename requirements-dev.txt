@@ -1,4 +1,7 @@
-# Test dependencies. The services' own requirements are installed alongside:
-#   pip install -r webapp/requirements.txt -r recorder/requirements.txt -r requirements-dev.txt
+# Test dependencies. Install the services' locked requirements first (as CI does):
+#   pip install --require-hashes -r webapp/requirements-lock.txt -r recorder/requirements-lock.txt
+#   pip install -r requirements-dev.txt
 #   pytest
 pytest>=8.0
+# Pinned: a new ruff release can add findings and fail CI on its own.
+ruff==0.17.8
