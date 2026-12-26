@@ -1,7 +1,7 @@
 services:
 
   mosquitto:
-    image: eclipse-mosquitto:2.1.2-alpine
+    image: eclipse-mosquitto:2.1.4-alpine
     container_name: ring-mosquitto
     restart: unless-stopped
     # Not published. The broker allows anonymous access, so exposing it would
