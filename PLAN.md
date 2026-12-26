@@ -36,6 +36,7 @@ Dazu 21 Regressionstests (`tests/test_security.py`, Ergänzungen in `test_record
   - Recorder: Clip statt Abbruch nach 15 s
   - Browser per WebRTC: Bild nach etwa 30 s
 - **Umgesetzt:** Der Player zeigt beim Aufwachen einen Hinweis („Waking up the camera…“ nach 3 s, „The camera did not respond“ mit „Try again“ nach 75 s). Getestet mit der 25-s-Test-Kamera (WebRTC, MJPEG, Fehlerfall, erneuter Versuch) und mit „Oma“ in Handy-Breite.
+- **1.5.0 (26.12.2026):** Fixes aus dem Sicherheits-Audit (`AUDIT.md`), Ton in aufgenommenen Clips (PR #11), Container laufen ohne root.
 - **Offen:** Phasen 2–4.
 
 ## Phase 1: Absichern und releasen (kurzfristig, erledigt mit 1.4.0)

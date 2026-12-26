@@ -39,19 +39,19 @@ Pre-built multi-platform images (amd64 + arm64) are published to GitHub Containe
 
 | Image | Tags |
 |---|---|
-| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.4`, `1.4.2`, `staging` |
-| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.4`, `1.4.2`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.5`, `1.5.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.5`, `1.5.0`, `staging` |
 
 - `latest` follows `main`
-- version tags (`1.4.2`, `1.4`) are fixed releases
+- version tags (`1.5.0`, `1.5`) are fixed releases
 - `staging` is the pre-release branch
 
 `docker-compose.yml` pulls `latest`. To pin a version, set `image:` for both services in `docker-compose.override.yml`:
 
 ```yaml
 services:
-  webapp:   { image: ghcr.io/m4rcelnoel/ring-off-webapp:1.4.2 }
-  recorder: { image: ghcr.io/m4rcelnoel/ring-off-recorder:1.4.2 }
+  webapp:   { image: ghcr.io/m4rcelnoel/ring-off-webapp:1.5.0 }
+  recorder: { image: ghcr.io/m4rcelnoel/ring-off-recorder:1.5.0 }
 ```
 
 To build the images yourself, see [Development](/development#build-from-source).

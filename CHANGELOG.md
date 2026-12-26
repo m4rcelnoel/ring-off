@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
 ### Upgrading
 
 - **Run `git pull` before `docker compose pull`.** The compose file now pins mosquitto, ring-mqtt and go2rtc to tested versions instead of following their `latest`.
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Behind a reverse proxy** that rewrites the `Host` header without setting `X-Forwarded-Host`, set `ALLOWED_ORIGINS` to the address you open Ring Off with. Otherwise live video, events and saving settings are refused. Set `FORWARDED_ALLOW_IPS` to the proxy's IP so failed logins are counted per visitor.
 - **After changing the Home Assistant URL**, enter the access token again. The saved token is no longer sent to a different URL.
 - **A camera switched off under Settings → Cameras is now off everywhere.** Before, it was only hidden from the dashboard; its events were still logged, pushed and recorded. Switch it back on if you relied on that.
+- **Recorded clips now contain sound.** They were silent before. Check whether you may record audio where your cameras are; there is no switch for it yet.
 
 ### Security
 - Camera IDs are validated. A crafted ID could write an `exec:` source into `go2rtc.yaml` and run commands in the go2rtc container.

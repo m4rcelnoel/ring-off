@@ -39,19 +39,19 @@ Fertige Images für amd64 und arm64 liegen in der GitHub Container Registry:
 
 | Image | Tags |
 |---|---|
-| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.4`, `1.4.2`, `staging` |
-| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.4`, `1.4.2`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.5`, `1.5.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.5`, `1.5.0`, `staging` |
 
 - `latest` folgt `main`
-- Versions-Tags (`1.4.2`, `1.4`) sind feste Releases
+- Versions-Tags (`1.5.0`, `1.5`) sind feste Releases
 - `staging` ist der Vorabversions-Branch
 
 `docker-compose.yml` zieht `latest`. Um eine Version festzuhalten, setze `image:` für beide Dienste in `docker-compose.override.yml`:
 
 ```yaml
 services:
-  webapp:   { image: ghcr.io/m4rcelnoel/ring-off-webapp:1.4.2 }
-  recorder: { image: ghcr.io/m4rcelnoel/ring-off-recorder:1.4.2 }
+  webapp:   { image: ghcr.io/m4rcelnoel/ring-off-webapp:1.5.0 }
+  recorder: { image: ghcr.io/m4rcelnoel/ring-off-recorder:1.5.0 }
 ```
 
 Wie du die Images selbst baust, steht unter [Entwicklung](/de/development#build-from-source).
