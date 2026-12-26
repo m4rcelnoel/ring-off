@@ -52,6 +52,10 @@ Then put the same user and password into ring-mqtt's `mqtt_url` (see [Existing M
 
 Switch on **Password Protection** in [Settings](/configuration/settings#access) to put a login screen in front of the dashboard. If you make Ring Off reachable from outside your home network, use it — and put a reverse proxy with HTTPS in front.
 
+## Container users
+
+The webapp, the recorder and go2rtc don't run as root but as UID/GID 1000. On start, the webapp and the recorder hand their files in `data/` and `config/go2rtc.yaml` over to that user. To use another one for these two, set [`APP_UID` and `APP_GID`](/configuration/environment#rarely-needed).
+
 ## Docker socket
 
 The webapp does **not** mount `/var/run/docker.sock`. That would be root-equivalent access to the host, and this is the container that parses browser input.

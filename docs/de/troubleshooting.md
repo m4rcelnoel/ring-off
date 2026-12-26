@@ -70,7 +70,7 @@ Die `${RTSP_USER}`-Platzhalter kamen aus der `.env`, und deine Ring-Zugangsdaten
 1. **Log des Recorders prüfen:** `docker compose logs recorder`
 2. **Aufnahme-Einstellungen prüfen** – *Record on Motion* und *Record on Doorbell*. Ist eine aus, steht im Log `motion recording disabled, skipping`.
 3. **Speicherplatz prüfen** – der Recorder hört unter 512 MB freiem Platz auf dem Aufnahme-Volume auf und schreibt ins Log, wie viel übrig ist.
-4. **Ist das Volume beschreibbar?** Der Recorder muss nach `/videos` schreiben können. Bei einem NAS brauchen Recorder und Webapp das Mount – siehe [Aufnahmen & NAS](/de/guides/recording#store-recordings-on-a-nas).
+4. **Ist das Volume beschreibbar?** Der Recorder läuft als UID 1000 ([`APP_UID`](/de/configuration/environment#rarely-needed)) und muss nach `/videos` schreiben können. Bei einem NAS brauchen Recorder und Webapp das Mount – siehe [Aufnahmen & NAS](/de/guides/recording#store-recordings-on-a-nas).
 5. **Ein Clip wurde übersprungen** – pro Kamera läuft nur eine Aufnahme; ein Ereignis während einer laufenden Aufnahme wird übersprungen. Fehlgeschlagene Versuche werden dreimal wiederholt und mit der letzten Fehlerzeile von ffmpeg geloggt.
 
 ## Push-Benachrichtigungen kommen nicht an {#push-notifications-are-not-delivered}

@@ -7,10 +7,10 @@ docker compose pull
 docker compose up -d
 ```
 
-`git pull` updates the compose file and `config/ring-mqtt-init.sh`; `docker compose pull` fetches the new images. Your data in `data/`, `config/go2rtc.yaml` and the settings made in the web UI are kept — no migration step is needed.
+`git pull` updates the compose file and `config/ring-mqtt-init.sh`; `docker compose pull` fetches the new images. mosquitto, ring-mqtt and go2rtc are pinned to tested versions in the compose file, so run `git pull` first. Your data in `data/`, `config/go2rtc.yaml` and the settings made in the web UI are kept — no migration step is needed.
 
 ::: warning Before a minor-version update
-Read the **Upgrading** notes in the [changelog](https://github.com/m4rcelnoel/ring-off/blob/main/CHANGELOG.md) before going from e.g. 1.3 to 1.4.
+Read the **Upgrading** notes in the [changelog](https://github.com/m4rcelnoel/ring-off/blob/main/CHANGELOG.md) before going from e.g. 1.4 to 1.5.
 :::
 
 ## "Your local changes would be overwritten by merge"

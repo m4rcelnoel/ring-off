@@ -6,8 +6,8 @@ Work lands on `staging` first; `main` only ever receives merges from it.
 
 | Branch | CI | Image tag |
 |---|---|---|
-| `staging` | tests + typecheck, then build | `ghcr.io/…:staging` |
-| `main` | tests + typecheck, then build | `ghcr.io/…:main` and `:latest` |
+| `staging` | lint, tests + typecheck, then build | `ghcr.io/…:staging` |
+| `main` | lint, tests + typecheck, then build | `ghcr.io/…:main` and `:latest` |
 | tag `v*` | — | `:1.5.0`, `:1.5` + GitHub release |
 
 `main` is protected: no direct pushes, and the `Tests` job has to pass before a pull request can be merged. To try a change before it reaches `main`, point the images at `:staging` in `docker-compose.override.yml`:
@@ -60,10 +60,11 @@ npm run dev   # starts on :5173 with a proxy to :8080
 
 ```bash
 pip install -r webapp/requirements.txt -r recorder/requirements.txt -r requirements-dev.txt
+ruff check .
 pytest
 ```
 
-The suite runs without Docker, a broker or a Ring account: MQTT topic handling is driven through the real `on_message` callback with a stubbed connection, and every config path is redirected to a temporary directory. CI runs it, together with a frontend typecheck, before any image is built.
+The suite runs without Docker, a broker or a Ring account: MQTT topic handling is driven through the real `on_message` callback with a stubbed connection, and every config path is redirected to a temporary directory. CI runs it, together with ruff and a frontend typecheck, before any image is built.
 
 ## These docs
 

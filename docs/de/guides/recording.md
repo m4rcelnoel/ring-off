@@ -12,6 +12,7 @@ Einstellbar unter [Settings → Video Recording](/de/configuration/settings#reco
 
 Gut zu wissen:
 
+- Clips enthalten **Ton**, wenn die Kamera ihn sendet. Einen Schalter dafür gibt es nicht. Prüfe deshalb, ob du am Standort der Kamera Ton aufnehmen darfst.
 - Pro Kamera läuft immer nur eine Aufnahme. Ein Ereignis, das während einer laufenden Aufnahme kommt, wird übersprungen.
 - Ein fehlgeschlagener Versuch wird dreimal wiederholt; das Log zeigt die letzte Fehlerzeile von ffmpeg.
 - Der Recorder hört auf aufzunehmen, wenn auf dem Aufnahme-Volume weniger als **512 MB** frei sind, und schreibt ins Log, wie viel noch übrig ist.
@@ -55,7 +56,7 @@ Compose ersetzt damit das Standard-Mount `./data/videos:/videos`, weil beide auf
 Clips werden nicht automatisch verschoben. Kopiere `data/videos/*` in den NAS-Ordner, wenn du sie behalten willst.
 :::
 
-Die NAS-Freigabe muss auf dem Docker-Host eingehängt sein (z. B. über `/etc/fstab`), bevor die Container starten, und die Container müssen darauf schreiben dürfen.
+Die NAS-Freigabe muss auf dem Docker-Host eingehängt sein (z. B. über `/etc/fstab`), bevor die Container starten, und die Container müssen darauf schreiben dürfen. Sie laufen als UID/GID 1000, nicht als root. Erwartet dein NAS einen anderen Benutzer, setze [`APP_UID` und `APP_GID`](/de/configuration/environment#rarely-needed) bei beiden Diensten.
 
 ## Aufnahmen abschalten {#turning-recording-off}
 

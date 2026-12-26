@@ -38,6 +38,6 @@ https://gotify.yourhost.com/message?token=YOUR_APP_TOKEN
 
 The setup wizard's **Alerts** step has a **Send a test notification** button that reports the exact HTTP status. Open it via **Settings → Run setup again**.
 
-The request is sent from the **server**, not your browser — the notification service must be reachable from the machine running Ring Off.
+The request is sent from the **server**, not your browser — the notification service must be reachable from the machine running Ring Off. `localhost` and Ring Off's own services are refused; for a server on the same machine, use its LAN address.
 
 Nothing arriving? See [Push notifications are not delivered](/troubleshooting#push-notifications-are-not-delivered).

@@ -6,7 +6,7 @@ Ring Off can show your Ring-related Home Assistant entities in its own **HA** pa
 
 1. In Home Assistant, open your **Profile → Security** and create a **Long-Lived Access Token**.
 2. In Ring Off, open **Settings** and enter your HA address under **Home Assistant → URL**, e.g. `http://homeassistant.local:8123`.
-3. Paste the token into **Long-Lived Access Token** and save.
+3. Paste the token into **Long-Lived Access Token** and save. If you change the URL later, enter the token again.
 
 The **HA** panel in the sidebar (bottom bar on phones) then lists matching entities.
 
