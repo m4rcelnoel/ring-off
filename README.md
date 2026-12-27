@@ -2,7 +2,9 @@
 
 Self-hosted Ring doorbell management: live camera streams, motion & doorbell event recording, battery/WiFi monitoring — all without a Ring subscription.
 
-> **No cloud. No subscription. Your data stays at home.**
+> **No subscription. Recordings stay on your own disk.**
+>
+> Ring cameras still connect through the Ring cloud, and you need a Ring account. Ring Off stores clips, events and settings only on your machine.
 
 **📖 Documentation:** [m4rcelnoel.github.io/ring-off/docs](https://m4rcelnoel.github.io/ring-off/docs/) · [Deutsch](https://m4rcelnoel.github.io/ring-off/docs/de/)
 
