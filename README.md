@@ -28,7 +28,7 @@ Other Ring cameras that work with [ring-mqtt](https://github.com/tsightler/ring-
 - **Live streams** — go2rtc's player negotiates WebRTC, MSE or MJPEG automatically, whichever the browser and network allow
 - **Snapshot previews** — camera cards show the latest JPEG thumbnail before you start a stream, sized to each camera's own aspect ratio
 - **Person detection** — motion events with an identified person get a distinct badge in the event feed
-- **Motion & ding recording** — clips with sound saved locally on every event, configurable per type and duration
+- **Motion & ding recording** — clips saved locally on every event, with or without sound, configurable per type and duration
 - **Clips in Home Assistant** — an MQTT message announces every finished clip, ready for automations ([guide](docs/guides/home-assistant.md#use-recordings-in-automations))
 - **Recordings browser** — browse, play, and delete clips from the sidebar (bottom bar on phones)
 - **Clip retention policy** — auto-delete recordings older than a configurable number of days
@@ -254,6 +254,7 @@ These are worth knowing if you deviate from the default compose setup:
 |---|---|---|
 | Record on motion | ✅ | Save a clip when motion is detected |
 | Record on ding | ✅ | Save a clip when the doorbell is pressed |
+| Record sound | ✅ | Save the camera's sound with each clip — check your local laws on audio recording |
 | Clip duration | 60 s | How long each clip is (10–300 s) |
 | Clip retention | 30 days | Auto-delete recordings older than N days (0 = keep forever) |
 | Notification URL | — | ntfy.sh topic URL or Gotify `/message?token=TOKEN` URL |

@@ -50,6 +50,7 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
         ha_token:                  haToken || undefined,
         record_motion:             settings.record_motion,
         record_ding:               settings.record_ding,
+        record_audio:              settings.record_audio,
         record_duration:           settings.record_duration,
         retention_days:            settings.retention_days,
         notify_url:                settings.notify_url,
@@ -97,7 +98,7 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
     location.reload()
   }
 
-  const toggle = (key: 'record_motion' | 'record_ding' | 'notify_on_motion' | 'notify_on_ding' | 'notify_on_low_battery' | 'notify_on_connection_lost', val: boolean) =>
+  const toggle = (key: 'record_motion' | 'record_ding' | 'record_audio' | 'notify_on_motion' | 'notify_on_ding' | 'notify_on_low_battery' | 'notify_on_connection_lost', val: boolean) =>
     setSettings(s => s ? { ...s, [key]: val } : s)
 
   return (
@@ -165,6 +166,18 @@ export default function SettingsSheet({ open, onOpenChange, onCamerasChanged }: 
                 <Switch
                   checked={settings?.record_ding ?? true}
                   onCheckedChange={v => toggle('record_ding', v)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
+                <div>
+                  <p className="text-sm font-medium">Record Sound</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Applies to new clips. Recording audio may be restricted where you live — check your local laws.</p>
+                </div>
+                <Switch
+                  aria-label="Record Sound"
+                  checked={settings?.record_audio ?? true}
+                  onCheckedChange={v => toggle('record_audio', v)}
                 />
               </div>
 

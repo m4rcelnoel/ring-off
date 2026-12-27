@@ -7,12 +7,13 @@ Der Dienst **recorder** hört über MQTT auf Bewegung und Klingeln und speichert
 Einstellbar unter [Settings → Video Recording](/de/configuration/settings#recording):
 
 - **Record on Motion** und **Record on Doorbell** – jeden Ereignistyp einzeln an- oder abschalten
+- **Record Sound** – ausschalten, um Clips ohne Tonspur zu speichern
 - **Clip Duration** – 10 bis 300 Sekunden, standardmäßig 60
 - **Clip Retention** – Clips, die älter als so viele Tage sind, werden automatisch gelöscht (0 behält sie für immer)
 
 Gut zu wissen:
 
-- Clips enthalten **Ton**, wenn die Kamera ihn sendet. Einen Schalter dafür gibt es nicht. Prüfe deshalb, ob du am Standort der Kamera Ton aufnehmen darfst.
+- Clips enthalten **Ton**, wenn die Kamera ihn sendet und **Record Sound** eingeschaltet ist. Tonaufnahmen sind vielerorts eingeschränkt, prüfe deshalb die Rechtslage am Standort der Kamera. Der Schalter gilt für neue Clips; vorhandene behalten ihren Ton.
 - Pro Kamera läuft immer nur eine Aufnahme. Ein Ereignis, das während einer laufenden Aufnahme kommt, wird übersprungen.
 - Ein fehlgeschlagener Versuch wird dreimal wiederholt; das Log zeigt die letzte Fehlerzeile von ffmpeg.
 - Der Recorder hört auf aufzunehmen, wenn auf dem Aufnahme-Volume weniger als **512 MB** frei sind, und schreibt ins Log, wie viel noch übrig ist.

@@ -261,6 +261,13 @@ def test_clips_keep_their_sound(rec, monkeypatch, tmp_path):
     assert cmd[cmd.index("-c:v") + 1] == "copy"
     assert cmd[cmd.index("-c:a") + 1] == "aac"
     assert "-c" not in cmd
+    assert "-an" not in cmd
+
+    # Switched off: no audio track at all.
+    rec.SETTINGS_FILE.write_text(json.dumps({"record_audio": False}))
+    rec.run_ffmpeg("cam", tmp_path / "x.mp4", 5)
+    assert "-an" in seen["cmd"]
+    assert "-c:a" not in seen["cmd"]
 
 
 # ── Audit N-07, N-08, N-12 ────────────────────────────────────────────────────

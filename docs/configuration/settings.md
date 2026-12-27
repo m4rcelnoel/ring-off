@@ -16,6 +16,7 @@ Rename cameras or switch them off. All cameras are on by default. A camera you s
 |---|---|---|
 | Record on Motion | on | Save a clip when motion is detected |
 | Record on Doorbell | on | Save a clip when the doorbell is pressed |
+| Record Sound | on | Save the camera's sound with each clip. Off: new clips have no audio track. Check your local laws on audio recording |
 | Clip Duration (seconds) | 60 | Length of each clip (10–300) |
 | Clip Retention (days) | 30 | Auto-delete recordings older than this (0 = keep forever) |
 

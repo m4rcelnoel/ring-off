@@ -7,12 +7,13 @@ The **recorder** service listens for motion and doorbell events on MQTT and save
 Configure it in [Settings → Video Recording](/configuration/settings#recording):
 
 - **Record on Motion** and **Record on Doorbell** — switch each event type on or off
+- **Record Sound** — switch it off to save clips without an audio track
 - **Clip Duration** — 10 to 300 seconds, 60 by default
 - **Clip Retention** — clips older than this many days are deleted automatically (0 keeps them forever)
 
 A few rules worth knowing:
 
-- Clips contain **sound** if the camera sends it. There is no switch for it, so check whether you may record audio where the camera is.
+- Clips contain **sound** if the camera sends it, unless you switch off **Record Sound**. Recording audio is restricted in many places, so check your local laws. The switch applies to new clips; existing ones keep their sound.
 - One recording per camera runs at a time. An event that arrives while a clip is still recording is skipped.
 - A failed attempt is retried three times; the log shows ffmpeg's last error line.
 - The recorder stops recording when less than **512 MB** is free on the recordings volume, and logs how much is left.

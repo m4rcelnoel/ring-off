@@ -304,6 +304,7 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
         ha_url: settings.ha_url,
         record_motion: settings.record_motion,
         record_ding: settings.record_ding,
+        record_audio: settings.record_audio,
         record_duration: settings.record_duration,
         retention_days: settings.retention_days,
         notify_url: settings.notify_url,
@@ -352,6 +353,14 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
           </div>
           <Switch checked={settings.record_ding}
             onCheckedChange={v => patch({ record_ding: v })} />
+        </div>
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
+          <div>
+            <p className="text-sm font-medium">Record sound</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Recording audio may be restricted where you live — check your local laws</p>
+          </div>
+          <Switch aria-label="Record sound" checked={settings.record_audio}
+            onCheckedChange={v => patch({ record_audio: v })} />
         </div>
       </div>
 

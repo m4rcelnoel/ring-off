@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **MQTT message for every finished clip** — the recorder publishes to `ring-off/<device_id>/recording` with the file path, event type and size, so Home Assistant can analyse a clip or attach it to a notification ([#22](https://github.com/m4rcelnoel/ring-off/issues/22)). The Home Assistant guide has a ready-made automation.
+- **Record Sound switch** — under Settings → Video Recording and in the setup wizard. Switched off, new clips are saved without an audio track. It is on by default, as before; check your local laws on audio recording.
 - **`MQTT_USER` and `MQTT_PASSWORD`** — the webapp and the recorder can now log in to a broker that requires it. Set both in `.env`.
 
 ### Fixed

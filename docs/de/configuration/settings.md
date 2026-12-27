@@ -20,6 +20,7 @@ Kameras umbenennen oder ausschalten. Standardmäßig sind alle eingeschaltet. Ei
 |---|---|---|
 | Record on Motion | an | Clip speichern, wenn Bewegung erkannt wird |
 | Record on Doorbell | an | Clip speichern, wenn jemand klingelt |
+| Record Sound | an | Ton der Kamera mit aufnehmen. Aus: Neue Clips haben keine Tonspur. Prüfe, ob Tonaufnahmen bei dir erlaubt sind |
 | Clip Duration (seconds) | 60 | Länge jedes Clips (10–300) |
 | Clip Retention (days) | 30 | Ältere Aufnahmen automatisch löschen (0 = für immer behalten) |
 

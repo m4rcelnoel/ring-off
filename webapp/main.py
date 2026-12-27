@@ -144,6 +144,7 @@ SETTINGS_DEFAULTS: dict = {
     "ha_token":                  "",
     "record_motion":             True,
     "record_ding":               True,
+    "record_audio":              True,
     "record_duration":           60,
     "retention_days":            30,
     "notify_url":                "",
@@ -1179,6 +1180,7 @@ class SettingsRequest(BaseModel):
     ha_token: str | None = None
     record_motion: bool = True
     record_ding: bool = True
+    record_audio: bool | None = None   # None: keep the stored choice
     record_duration: int = 60
     retention_days: int = 30
     notify_url: str = ""
@@ -1840,6 +1842,7 @@ async def get_settings():
         "ha_token_set":     bool(s.get("ha_token")),
         "record_motion":    s.get("record_motion", True),
         "record_ding":      s.get("record_ding", True),
+        "record_audio":     s.get("record_audio", True),
         "record_duration":  s.get("record_duration", 60),
         "retention_days":   s.get("retention_days", 30),
         "notify_url":                s.get("notify_url", ""),
@@ -1877,6 +1880,10 @@ async def save_settings_route(req: SettingsRequest):
         "ha_token":         ha_token,
         "record_motion":    req.record_motion,
         "record_ding":      req.record_ding,
+        # A browser tab from before this setting existed does not send it, and
+        # must not switch the sound back on.
+        "record_audio":     (current.get("record_audio", True)
+                             if req.record_audio is None else req.record_audio),
         "record_duration":  max(10, min(300, req.record_duration)),
         "retention_days":   max(0, req.retention_days),
         "notify_url":                req.notify_url,

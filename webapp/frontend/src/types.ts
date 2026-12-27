@@ -48,6 +48,7 @@ export interface Settings {
   ha_token_set: boolean
   record_motion: boolean
   record_ding: boolean
+  record_audio: boolean
   record_duration: number
   retention_days: number
   notify_url: string
