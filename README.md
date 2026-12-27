@@ -27,6 +27,7 @@ Other Ring cameras that work with [ring-mqtt](https://github.com/tsightler/ring-
 - **Snapshot previews** — camera cards show the latest JPEG thumbnail before you start a stream, sized to each camera's own aspect ratio
 - **Person detection** — motion events with an identified person get a distinct badge in the event feed
 - **Motion & ding recording** — clips with sound saved locally on every event, configurable per type and duration
+- **Clips in Home Assistant** — an MQTT message announces every finished clip, ready for automations ([guide](docs/guides/home-assistant.md#use-recordings-in-automations))
 - **Recordings browser** — browse, play, and delete clips from the sidebar (bottom bar on phones)
 - **Clip retention policy** — auto-delete recordings older than a configurable number of days
 - **Push notifications** — ntfy.sh and Gotify support; per-event-type toggles for motion, ding, low battery, and connection lost
@@ -239,6 +240,7 @@ These are worth knowing if you deviate from the default compose setup:
 | `MAX_MJPEG_STREAMS` | `4` | How many MJPEG fallback streams may run at once |
 | `APP_UID` / `APP_GID` | `1000` / `1000` | User and group the webapp and the recorder run as. Set both on both services |
 | `MQTT_HOST` / `MQTT_PORT` | `mosquitto` / `1883` | Broker for the webapp and recorder — see [Using an Existing MQTT Broker](#using-an-existing-mqtt-broker) |
+| `MQTT_USER` / `MQTT_PASSWORD` | — | Broker login for the webapp and recorder. Set both in `.env` next to `docker-compose.yml` |
 | `VIDEO_PATH` | `/videos` | Recordings folder inside the webapp and recorder containers |
 | `STREAM_WAKE_TIMEOUT` | `60` | Seconds to wait for a camera to start streaming — for the live view, the MJPEG fallback and recordings. Battery doorbells can need over 20 s |
 | `EVENTS_FILE` | alongside settings | Persisted event feed |
@@ -386,15 +388,24 @@ services:
       - MQTT_PORT=1883
 ```
 
-**4. Allow the `ring/#` topic on your broker**
+If the broker needs a login, set it once in `.env` next to `docker-compose.yml` — the compose file passes it to both services:
 
-ring-mqtt publishes and subscribes to the `ring/#` topic tree. Make sure your broker's ACL permits this for your user, or allows anonymous access from the Docker network.
+```ini
+# .env
+MQTT_USER=myuser
+MQTT_PASSWORD='mypassword'
+```
+
+**4. Allow the `ring/#` and `ring-off/#` topics on your broker**
+
+ring-mqtt publishes and subscribes to the `ring/#` topic tree, and the recorder announces finished clips under `ring-off/#`. Make sure your broker's ACL permits both for your user, or allows anonymous access from the Docker network.
 
 Example ACL entry for Mosquitto:
 
 ```
 user myuser
 topic readwrite ring/#
+topic readwrite ring-off/#
 ```
 
 **5. Restart**

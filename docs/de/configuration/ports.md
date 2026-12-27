@@ -32,21 +32,63 @@ services:
 
 ## Mosquitto absichern {#securing-mosquitto}
 
-Die mitgelieferte `config/mosquitto.conf` erlaubt anonyme Verbindungen im lokalen Docker-Netz. Bevor du Port 1883 freigibst – etwa für Home Assistant –, schalte die Anmeldung ein:
+Die mitgelieferte `config/mosquitto.conf` erlaubt anonyme Verbindungen im lokalen Docker-Netz. Bevor du Port 1883 freigibst – etwa für Home Assistant –, schalte die Anmeldung ein.
 
-```ini
-listener 1883
-allow_anonymous false
-password_file /mosquitto/config/passwd
-```
-
-Passwortdatei anlegen:
+**1. Passwortdatei anlegen**, während der Broker läuft. Sie liegt in `data/mosquitto/` und übersteht damit Updates:
 
 ```bash
-docker exec ring-mosquitto mosquitto_passwd -c /mosquitto/config/passwd myuser
+docker exec -it ring-mosquitto mosquitto_passwd -c /mosquitto/data/passwd myuser
 ```
 
-Trage danach denselben Benutzer und dasselbe Passwort in die `mqtt_url` von ring-mqtt ein (siehe [Eigener MQTT-Broker](/de/guides/mqtt-broker#_2-point-ring-mqtt-at-your-broker)).
+**2. Eigene Broker-Config anlegen**, neben der mitgelieferten, damit `git pull` nie damit kollidiert:
+
+```ini
+# config/mosquitto.local.conf
+listener 1883
+allow_anonymous false
+password_file /mosquitto/data/passwd
+persistence true
+persistence_location /mosquitto/data/
+log_dest stdout
+```
+
+**3. Config einbinden und Port freigeben:**
+
+```yaml
+# docker-compose.override.yml
+services:
+  mosquitto:
+    volumes:
+      - ./config/mosquitto.local.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "1883:1883"   # nur, wenn etwas außerhalb von Docker den Broker braucht
+```
+
+**4. Allen drei Diensten die Zugangsdaten geben.** Webapp und Recorder lesen sie aus `.env` neben `docker-compose.yml`:
+
+```ini
+# .env
+MQTT_USER=myuser
+MQTT_PASSWORD='mypassword'
+```
+
+ring-mqtt liest sie aus `mqtt_url` in `data/ring-mqtt/config.json`: `mqtt://myuser:mypassword@mosquitto:1883`. Sonderzeichen im Passwort müssen dort URL-kodiert sein (`@` wird zu `%40`), in `.env` nicht. Verwende keinen Doppelpunkt im Passwort: ring-mqtt kann ihn nicht lesen, auch nicht kodiert.
+
+**5. Übernehmen:**
+
+```bash
+docker compose up -d
+```
+
+```bash
+docker compose restart ring-mqtt
+```
+
+In `docker compose logs webapp recorder` sollte `MQTT connected` stehen. `MQTT broker refused the connection` heißt: Die Zugangsdaten fehlen oder sind falsch.
+
+::: tip Auch die Befehle zur Fehlersuche brauchen die Anmeldung
+Ergänze `-u myuser -P mypassword` bei den `mosquitto_sub`-Befehlen unter [Fehlerbehebung](/de/troubleshooting).
+:::
 
 ## Dashboard-Passwort {#dashboard-password}
 

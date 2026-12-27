@@ -12,7 +12,9 @@ services:
       - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./data/mosquitto:/mosquitto/data
     healthcheck:
-      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 1883 -t '$$SYS/#' -C 1 -i healthcheck --quiet 2>/dev/null"]
+      # Port check only: an anonymous mosquitto_sub fails once the broker has a
+      # password, and webapp and recorder would then never start.
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 1883"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -97,6 +99,9 @@ services:
     environment:
       - MQTT_HOST=mosquitto
       - MQTT_PORT=1883
+      # Broker login, if it needs one. Set both in .env next to this file.
+      - MQTT_USER=${MQTT_USER:-}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-}
       - GO2RTC_URL=http://go2rtc:1984
       - GO2RTC_WS_URL=ws://go2rtc:1984
       - GO2RTC_CONFIG=/config/go2rtc.yaml
@@ -133,6 +138,9 @@ services:
     environment:
       - MQTT_HOST=mosquitto
       - MQTT_PORT=1883
+      # Broker login, if it needs one. Set both in .env next to this file.
+      - MQTT_USER=${MQTT_USER:-}
+      - MQTT_PASSWORD=${MQTT_PASSWORD:-}
       - RTSP_HOST=ring-mqtt
       - RTSP_PORT=8554
       - RING_MQTT_CONFIG=/ring-mqtt-data/config.json

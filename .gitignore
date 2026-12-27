@@ -8,6 +8,9 @@ config/go2rtc.yaml
 # Local Compose changes (NAS paths, extra ports …) — see docker-compose.override.yml.example
 docker-compose.override.yml
 
+# Own broker config with a password — see docs/configuration/ports.md
+config/mosquitto.local.conf
+
 # Runtime data (created automatically on first run)
 data/
 

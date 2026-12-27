@@ -62,6 +62,8 @@ def app(tmp_path, monkeypatch):
     main._loop = None
     main._credential_sync_stamp = None
     main._mjpeg_open = 0
+    main._mqtt_connected = False
+    main._mqtt_refused = ""
 
     return main
 

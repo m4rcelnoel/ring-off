@@ -30,6 +30,24 @@ data/videos/
 
 Filenames use the container's local time — set [`TZ`](/configuration/environment#tz) so they match yours.
 
+## Message for each finished clip {#clip-message}
+
+As soon as a clip is complete, the recorder publishes a message to `ring-off/<device_id>/recording`:
+
+```json
+{
+  "device_id": "abc123",
+  "kind": "motion",
+  "filename": "20260316_124334_motion.mp4",
+  "path": "abc123/20260316_124334_motion.mp4",
+  "size": 4821504
+}
+```
+
+`kind` is `motion` or `ding`, `size` is in bytes, and `path` is relative to the recordings folder. Failed recordings send nothing. The message is not retained, so a subscriber that restarts does not get old clips again.
+
+See [Use recordings in automations](/guides/home-assistant#use-recordings-in-automations) for a Home Assistant example.
+
 ## Store recordings on a NAS
 
 Point **both** the recorder and the webapp at your NAS mount. The recorder writes the clips, the webapp lists, plays and deletes them. If only the recorder moves, clips are saved but the Recordings panel stays empty.

@@ -25,7 +25,7 @@ docker compose up -d
 Die Spalte **Dienst** zeigt, welcher Container eine Variable liest. Wo es beide sind – `TZ`, `STREAM_WAKE_TIMEOUT`, `MQTT_HOST`, `VIDEO_PATH` und andere –, setze sie bei beiden, sonst sind sich die zwei uneinig.
 :::
 
-`TZ` ist die Ausnahme: Die Compose-Datei liest sie aus deiner Shell oder aus einer `.env` daneben, also funktioniert auch `TZ=Europe/Berlin docker compose up -d`.
+`TZ`, `MQTT_USER` und `MQTT_PASSWORD` sind die Ausnahmen: Die Compose-Datei liest sie aus deiner Shell oder einer `.env` daneben und gibt sie an beide Dienste weiter. `TZ=Europe/Berlin docker compose up -d` funktioniert also auch.
 
 ## Häufig geändert {#commonly-changed}
 
@@ -40,6 +40,7 @@ Die Spalte **Dienst** zeigt, welcher Container eine Variable liest. Wo es beide 
 | `STREAM_WAKE_TIMEOUT` | webapp, recorder | `60` | Sekunden, die auf den Stream-Start einer Kamera gewartet wird – für Live-Bild, MJPEG-Fallback und Aufnahmen. Akku-Klingeln brauchen teils über 20 s. |
 | `MQTT_HOST` | webapp, recorder | `mosquitto` | Host des MQTT-Brokers. Siehe [Eigener MQTT-Broker](/de/guides/mqtt-broker). |
 | `MQTT_PORT` | webapp, recorder | `1883` | Port des MQTT-Brokers. |
+| `MQTT_USER` / `MQTT_PASSWORD` | webapp, recorder | – | Anmeldung am Broker, falls er eine verlangt. Einmal in `.env` setzen; die Compose-Datei gibt sie an beide Dienste weiter. ring-mqtt hat eine eigene Einstellung – siehe [Mosquitto absichern](/de/configuration/ports#securing-mosquitto). |
 | `VIDEO_PATH` | webapp, recorder | `/videos` | Aufnahmeordner **innerhalb** der Container. Um Aufnahmen woanders abzulegen, änderst du stattdessen das Volume – siehe [Aufnahmen & NAS](/de/guides/recording#store-recordings-on-a-nas). |
 
 ### `TZ` {#tz}

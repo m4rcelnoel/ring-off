@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **MQTT message for every finished clip** — the recorder publishes to `ring-off/<device_id>/recording` with the file path, event type and size, so Home Assistant can analyse a clip or attach it to a notification ([#22](https://github.com/m4rcelnoel/ring-off/issues/22)). The Home Assistant guide has a ready-made automation.
+- **`MQTT_USER` and `MQTT_PASSWORD`** — the webapp and the recorder can now log in to a broker that requires it. Set both in `.env`.
+
+### Fixed
+- **Securing Mosquitto as documented broke the stack.** The webapp and recorder could not log in, the broker's health check failed so they never started, and the password file was lost when the container was recreated. The health check no longer needs a login, and the guide is rewritten.
+- A broker that refused the login was reported as connected. The logs and the setup wizard now say what is wrong.
+
 ## [1.5.0] - 2026-12-26
 
 ### Upgrading

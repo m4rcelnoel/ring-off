@@ -25,7 +25,7 @@ docker compose up -d
 The **Service** column says which container reads a variable. Where both do — `TZ`, `STREAM_WAKE_TIMEOUT`, `MQTT_HOST`, `VIDEO_PATH` and others — set it on both, or the two will disagree.
 :::
 
-`TZ` is the one exception: the compose file reads it from your shell or an `.env` file next to it, so `TZ=Europe/Berlin docker compose up -d` also works.
+`TZ`, `MQTT_USER` and `MQTT_PASSWORD` are the exceptions: the compose file reads them from your shell or an `.env` file next to it and passes them to both services, so `TZ=Europe/Berlin docker compose up -d` also works.
 
 ## Commonly changed
 
@@ -40,6 +40,7 @@ The **Service** column says which container reads a variable. Where both do — 
 | `STREAM_WAKE_TIMEOUT` | webapp, recorder | `60` | Seconds to wait for a camera to start streaming — for the live view, the MJPEG fallback and recordings. Battery doorbells can need over 20 s. |
 | `MQTT_HOST` | webapp, recorder | `mosquitto` | MQTT broker host. See [Existing MQTT broker](/guides/mqtt-broker). |
 | `MQTT_PORT` | webapp, recorder | `1883` | MQTT broker port. |
+| `MQTT_USER` / `MQTT_PASSWORD` | webapp, recorder | — | Broker login, if your broker needs one. Set them once in `.env`; the compose file passes them to both services. ring-mqtt has its own setting — see [Securing Mosquitto](/configuration/ports#securing-mosquitto). |
 | `VIDEO_PATH` | webapp, recorder | `/videos` | Recordings folder **inside** the containers. To move recordings, change the volume instead — see [Recording & NAS](/guides/recording#store-recordings-on-a-nas). |
 
 ### `TZ`

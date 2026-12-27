@@ -180,3 +180,53 @@ def test_mqtt_keeps_retrying_when_the_broker_is_down_at_startup(app, monkeypatch
     app.setup_mqtt()
 
     assert calls == ["connect_async", "loop_start"]
+
+
+# ── Broker login ──────────────────────────────────────────────────────────────
+
+def _client(app, monkeypatch):
+    import paho.mqtt.client as mqtt
+
+    monkeypatch.setattr(mqtt.Client, "connect_async", lambda self, *a, **k: None)
+    monkeypatch.setattr(mqtt.Client, "loop_start", lambda self: None)
+    monkeypatch.setattr(mqtt.Client, "subscribe", lambda self, topic: None)
+    return app.setup_mqtt()
+
+
+def _connack(client, reason):
+    from paho.mqtt.packettypes import PacketTypes
+    from paho.mqtt.reasoncodes import ReasonCode
+
+    client.on_connect(client, None, None, ReasonCode(PacketTypes.CONNACK, reason), None)
+
+
+def test_the_webapp_logs_in_to_the_broker(app, monkeypatch):
+    monkeypatch.setattr(app, "MQTT_USER", "ring")
+    monkeypatch.setattr(app, "MQTT_PASSWORD", "p@ss:word")
+    client = _client(app, monkeypatch)
+    assert client.username == "ring"
+    assert client.password == "p@ss:word"
+
+
+def test_no_login_is_sent_without_a_user(app, monkeypatch):
+    monkeypatch.setattr(app, "MQTT_USER", "")
+    assert not _client(app, monkeypatch).username
+
+
+def test_a_refused_login_is_not_a_connection(app, monkeypatch):
+    """on_connect also runs when the broker turns us away."""
+    monkeypatch.setattr(app, "_tcp_open", lambda host, port, timeout=2.0: True)
+    client = _client(app, monkeypatch)
+
+    def check():
+        result = asyncio.run(app.setup_preflight())
+        return next(c for c in result["checks"] if c["key"] == "mqtt")
+
+    _connack(client, "Not authorized")
+    assert app._mqtt_connected is False
+    assert check()["ok"] is False
+    assert "MQTT_USER" in check()["hint"]
+
+    _connack(client, "Success")
+    assert app._mqtt_connected is True
+    assert check()["ok"] is True

@@ -19,6 +19,8 @@ import paho.mqtt.client as mqtt
 
 MQTT_HOST       = os.getenv("MQTT_HOST",  "mosquitto")
 MQTT_PORT       = int(os.getenv("MQTT_PORT", 1883))
+MQTT_USER       = os.getenv("MQTT_USER", "")
+MQTT_PASSWORD   = os.getenv("MQTT_PASSWORD", "")
 RTSP_HOST       = os.getenv("RTSP_HOST",  "ring-mqtt")
 RTSP_PORT       = int(os.getenv("RTSP_PORT", 8554))
 RTSP_USER_ENV   = os.getenv("RTSP_USER",  "")
@@ -167,7 +169,30 @@ def _release(device_id: str) -> None:
         _busy.discard(device_id)
 
 
-def record(device_id: str, kind: str) -> None:
+def publish_recording(client: mqtt.Client | None, device_id: str, kind: str, out: Path) -> None:
+    """Announce a finished clip, so Home Assistant can use the file right away.
+
+    The path is relative to the recordings folder: whoever reads the message
+    has that folder mounted somewhere else. Not retained — a subscriber that
+    restarts would otherwise handle the last clip again.
+    """
+    if client is None:
+        return
+    try:
+        payload = json.dumps({
+            "device_id": device_id,
+            "kind": kind,
+            "filename": out.name,
+            "path": f"{device_id}/{out.name}",
+            "size": out.stat().st_size,
+        })
+        client.publish(f"ring-off/{device_id}/recording", payload, qos=1, retain=False)
+    except Exception as exc:
+        # The clip is saved either way.
+        print(f"[{device_id}] could not announce {out.name}: {exc}")
+
+
+def record(device_id: str, kind: str, client: mqtt.Client | None = None) -> None:
     if not valid_device_id(device_id):
         print(f"Ignoring event for invalid device id {device_id!r}")
         return
@@ -229,6 +254,7 @@ def record(device_id: str, kind: str) -> None:
                 # exception would vanish.
                 size = out.stat().st_size // 1024 if out.exists() else 0
                 print(f"[{device_id}] saved {out.name} ({size} KB)")
+                publish_recording(client, device_id, kind, out)
                 return
             if attempt < RECORD_ATTEMPTS:
                 print(f"[{device_id}] attempt {attempt} failed ({reason}) — retrying")
@@ -264,6 +290,10 @@ def cleanup_old_recordings() -> None:
 
 
 def on_connect(client: mqtt.Client, userdata, flags, reason_code, properties=None) -> None:
+    if reason_code.is_failure:
+        print(f"MQTT broker refused the connection ({reason_code}) — "
+              "check MQTT_USER and MQTT_PASSWORD")
+        return
     print(f"MQTT connected (rc={reason_code})")
     client.subscribe("ring/+/camera/+/motion/state")
     client.subscribe("ring/+/camera/+/ding/state")
@@ -279,7 +309,7 @@ def on_message(client: mqtt.Client, userdata, msg: mqtt.MQTTMessage) -> None:
     if len(parts) < 6:
         return
     try:
-        record(device_id=parts[3], kind=parts[4])
+        record(device_id=parts[3], kind=parts[4], client=client)
     except Exception as exc:
         print(f"[{parts[3]}] could not start recording: {exc}")
 
@@ -292,6 +322,8 @@ def main() -> None:
     threading.Thread(target=cleanup_old_recordings, daemon=True).start()
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    if MQTT_USER:
+        client.username_pw_set(MQTT_USER, MQTT_PASSWORD or None)
     client.on_connect = on_connect
     client.on_message = on_message
     client.connect(MQTT_HOST, MQTT_PORT, 60)

@@ -59,6 +59,8 @@ GO2RTC_CONFIG     = Path(os.getenv("GO2RTC_CONFIG",     "/config/go2rtc.yaml"))
 GO2RTC_CONTAINER  = os.getenv("GO2RTC_CONTAINER",       "ring-go2rtc")
 MQTT_HOST         = os.getenv("MQTT_HOST",              "mosquitto")
 MQTT_PORT         = int(os.getenv("MQTT_PORT",          "1883"))
+MQTT_USER         = os.getenv("MQTT_USER",              "")
+MQTT_PASSWORD     = os.getenv("MQTT_PASSWORD",          "")
 RING_CONTAINER    = os.getenv("RING_CONTAINER",         "ring-mqtt")
 RTSP_HOST         = os.getenv("RTSP_HOST",              "ring-mqtt")
 RTSP_PORT         = os.getenv("RTSP_PORT",              "8554")
@@ -133,6 +135,7 @@ _loop: asyncio.AbstractEventLoop | None = None
 _low_battery_notified: set[str] = set()  # device_ids already alerted for low battery
 _device_availability: dict[str, str] = {}  # device_id → "online"/"offline"
 _mqtt_connected: bool = False
+_mqtt_refused: str = ""        # why the broker rejected us, "" if it did not
 
 # ── Persistence helpers ───────────────────────────────────────────────────────
 
@@ -867,10 +870,20 @@ def _check_auto_discovery(device_id: str) -> None:
 
 def setup_mqtt() -> mqtt.Client:
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    if MQTT_USER:
+        client.username_pw_set(MQTT_USER, MQTT_PASSWORD or None)
 
     def on_connect(client, userdata, flags, reason_code, properties):
-        global _mqtt_connected
+        global _mqtt_connected, _mqtt_refused
+        # Also called when the broker answers but turns us away.
+        if reason_code.is_failure:
+            _mqtt_connected = False
+            _mqtt_refused = str(reason_code)
+            print(f"MQTT broker refused the connection ({reason_code}) — "
+                  "check MQTT_USER and MQTT_PASSWORD")
+            return
         _mqtt_connected = True
+        _mqtt_refused = ""
         print(f"MQTT connected (rc={reason_code})")
         client.subscribe("ring/#")
 
@@ -1537,8 +1550,13 @@ async def setup_preflight():
         checks.append({"key": key, "label": label, "ok": ok,
                        "required": required, "hint": None if ok else hint})
 
-    mqtt_ok = _mqtt_connected or await asyncio.to_thread(_tcp_open, MQTT_HOST, MQTT_PORT)
-    add("mqtt", "MQTT broker", mqtt_ok,
+    broker_up = _mqtt_connected or await asyncio.to_thread(_tcp_open, MQTT_HOST, MQTT_PORT)
+    # An open port is not enough when the broker rejects our login.
+    login_refused = broker_up and not _mqtt_connected and bool(_mqtt_refused)
+    add("mqtt", "MQTT broker", broker_up and not login_refused,
+        f"The broker at {MQTT_HOST}:{MQTT_PORT} refused the login ({_mqtt_refused}). "
+        f"Set MQTT_USER and MQTT_PASSWORD for the webapp and the recorder."
+        if login_refused else
         f"No broker at {MQTT_HOST}:{MQTT_PORT}. Run `docker compose ps mosquitto` "
         f"— without it no events or devices arrive.")
 
