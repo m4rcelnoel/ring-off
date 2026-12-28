@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Record Sound switch** — under Settings → Video Recording and in the setup wizard. Switched off, new clips are saved without an audio track. It is on by default, as before; check your local laws on audio recording.
 - **`MQTT_USER` and `MQTT_PASSWORD`** — the webapp and the recorder can now log in to a broker that requires it. Set both in `.env`.
 
+### Changed
+- Mosquitto 2.1.4 (was 2.1.2). Run `git pull` before `docker compose pull` to get it.
+- The web UI is built with Node 26, and the GitHub Actions are updated.
+
 ### Fixed
 - **Securing Mosquitto as documented broke the stack.** The webapp and recorder could not log in, the broker's health check failed so they never started, and the password file was lost when the container was recreated. The health check no longer needs a login, and the guide is rewritten.
 - A broker that refused the login was reported as connected. The logs and the setup wizard now say what is wrong.

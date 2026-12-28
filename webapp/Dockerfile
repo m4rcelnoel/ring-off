@@ -3,7 +3,7 @@
 # architecture, so this stage runs once on the build machine's own platform.
 # Emulating it for arm64 under QEMU was slow and could crash npm ci with
 # "qemu: uncaught target signal 4 (Illegal instruction)", hanging the CI build.
-FROM --platform=$BUILDPLATFORM node:20.20.2-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine AS frontend
 WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci
