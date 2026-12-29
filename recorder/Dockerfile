@@ -1,4 +1,4 @@
-FROM python:3.11.18-slim
+FROM python:3.15.3-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
