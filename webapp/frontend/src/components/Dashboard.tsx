@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Settings, RefreshCw, Wifi, WifiOff, Bell, PersonStanding, Video, X, Home } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,6 +14,7 @@ import SettingsSheet from '@/components/SettingsSheet'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useEvents } from '@/hooks/useEvents'
 import { api } from '@/lib/api'
+import { translateMessage } from '@/lib/i18n'
 import { APP_VERSION, APP_AUTHOR, APP_YEAR, APP_REPO } from '@/version'
 import type { Camera, RingEvent } from '@/types'
 
@@ -27,15 +29,20 @@ const CAMERA_GRID =
   'grid items-start gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))]'
 
 const SIDEBAR_TABS = [
-  { key: 'events',     label: 'Events',     icon: Bell },
-  { key: 'recordings', label: 'Recordings', icon: Video },
-  { key: 'ha',         label: 'HA',         icon: Home },
+  { key: 'events',     label: 'dashboard.tab_events',     icon: Bell },
+  { key: 'recordings', label: 'dashboard.tab_recordings', icon: Video },
+  { key: 'ha',         label: 'dashboard.tab_ha',         icon: Home },
 ] as const
 
 interface Toast { id: string; event: RingEvent; camera?: Camera }
 
 export default function Dashboard() {
-  const [cameras, setCameras] = useState<Camera[]>([])
+  const { t } = useTranslation()
+  const [cameraList, setCameraList] = useState<Camera[]>([])
+  // `t` changes with the language, and placeholder names have to follow it.
+  const cameras = useMemo(
+    () => cameraList.map(c => ({ ...c, name: translateMessage(c.name_message, c.name) })),
+    [cameraList, t])
   const [loadingCams, setLoadingCams] = useState(true)
   const [camerasError, setCamerasError] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -68,7 +75,7 @@ export default function Dashboard() {
   const loadCameras = async () => {
     setLoadingCams(true)
     try {
-      setCameras(await api.get<Camera[]>('/api/cameras'))
+      setCameraList(await api.get<Camera[]>('/api/cameras'))
       setCamerasError(null)
     }
     catch (e) {
@@ -101,14 +108,14 @@ export default function Dashboard() {
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground mr-2">
             {connected
-              ? <><Wifi className="h-3.5 w-3.5 text-emerald-400" /><span className="text-emerald-400">Live</span></>
-              : <><WifiOff className="h-3.5 w-3.5" /><span>Offline</span></>
+              ? <><Wifi className="h-3.5 w-3.5 text-emerald-400" /><span className="text-emerald-400">{t('common.live')}</span></>
+              : <><WifiOff className="h-3.5 w-3.5" /><span>{t('dashboard.offline')}</span></>
             }
           </div>
-          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={loadCameras} title="Refresh cameras">
+          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={loadCameras} title={t('dashboard.refresh')}>
             <RefreshCw className="h-4 w-4" />
           </Button>
-          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setSettingsOpen(true)} title="Settings">
+          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setSettingsOpen(true)} title={t('dashboard.settings')}>
             <Settings className="h-4 w-4" />
           </Button>
         </div>
@@ -120,8 +127,8 @@ export default function Dashboard() {
         {/* Camera grid */}
         <main className="flex-1 overflow-y-auto p-4 pb-24 lg:p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-widest">Cameras</h2>
-            <span className="text-xs text-muted-foreground">{cameras.length} device{cameras.length !== 1 ? 's' : ''}</span>
+            <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-widest">{t('dashboard.cameras')}</h2>
+            <span className="text-xs text-muted-foreground">{t('dashboard.device_count', { count: cameras.length })}</span>
           </div>
 
           {loadingCams ? (
@@ -131,14 +138,14 @@ export default function Dashboard() {
             </div>
           ) : camerasError ? (
             <div role="alert" className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-3 text-center">
-              <span className="text-sm">Could not load cameras: {camerasError}</span>
+              <span className="text-sm">{t('dashboard.load_failed', { reason: camerasError })}</span>
               <Button size="sm" variant="outline" onClick={loadCameras}>
-                <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Try again
+                <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> {t('common.try_again')}
               </Button>
             </div>
           ) : cameras.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-2">
-              <span className="text-sm">No cameras found — is ring-mqtt running?</span>
+              <span className="text-sm">{t('dashboard.no_cameras')}</span>
             </div>
           ) : (
             <div className={CAMERA_GRID}>
@@ -157,15 +164,15 @@ export default function Dashboard() {
           {chimes.length > 0 && (
             <div className="mt-8">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-widest">Chimes</h2>
-                <span className="text-xs text-muted-foreground">{chimes.length} device{chimes.length !== 1 ? 's' : ''}</span>
+                <h2 className="font-semibold text-sm text-muted-foreground uppercase tracking-widest">{t('dashboard.chimes')}</h2>
+                <span className="text-xs text-muted-foreground">{t('dashboard.device_count', { count: chimes.length })}</span>
               </div>
               <div className="rounded-xl border border-border bg-card overflow-hidden">
                 {chimes.map((chime) => (
                   <ChimeCard
                     key={chime.id}
                     deviceState={chime}
-                    name={`Chime ${chime.id.slice(-4).toUpperCase()}`}
+                    name={t('devices.default_chime', { id: chime.id.slice(-4).toUpperCase() })}
                   />
                 ))}
               </div>
@@ -188,7 +195,7 @@ export default function Dashboard() {
               {APP_VERSION} · © {APP_YEAR} {APP_AUTHOR}
             </a>
             <p className="text-[10px] text-muted-foreground/30 leading-relaxed mt-0.5">
-              Powered by ring-mqtt · go2rtc · FastAPI · React
+              {t('dashboard.powered_by', { projects: 'ring-mqtt · go2rtc · FastAPI · React' })}
             </p>
           </div>
         </aside>
@@ -204,7 +211,7 @@ export default function Dashboard() {
             className="flex-1 flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground active:text-foreground"
           >
             <tab.icon className="h-5 w-5" />
-            {tab.label}
+            {t(tab.label)}
             {tab.key === 'events' && events.length > 0 && (
               <span className="sr-only">({events.length})</span>
             )}
@@ -235,7 +242,7 @@ export default function Dashboard() {
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card">
               <span className="font-medium text-sm">{expandedCamera.name}</span>
-              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setExpandedCamera(null)}>
+              <Button size="icon" variant="ghost" className="h-7 w-7" title={t('common.close')} onClick={() => setExpandedCamera(null)}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
@@ -246,25 +253,25 @@ export default function Dashboard() {
 
       {/* Toast notifications */}
       <div className="fixed bottom-20 right-4 lg:bottom-4 z-40 flex flex-col gap-2 items-end">
-        {toasts.map(t => {
-          const isPerson = t.event.kind === 'motion' && t.event.person_detected
+        {toasts.map(toast => {
+          const isPerson = toast.event.kind === 'motion' && toast.event.person_detected
           return (
-            <div key={t.id}
+            <div key={toast.id}
               className={`flex items-center gap-3 rounded-xl border px-4 py-3 shadow-2xl bg-card min-w-[240px] animate-fade-in cursor-pointer ${
-                t.event.kind === 'motion' ? 'border-amber-500/30' : 'border-emerald-500/30'
+                toast.event.kind === 'motion' ? 'border-amber-500/30' : 'border-emerald-500/30'
               }`}
-              onClick={() => removeToast(t.id)}>
+              onClick={() => removeToast(toast.id)}>
               <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                t.event.kind === 'motion' ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'
+                toast.event.kind === 'motion' ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'
               }`}>
-                {t.event.kind === 'motion' ? <PersonStanding className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+                {toast.event.kind === 'motion' ? <PersonStanding className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium">{t.camera?.name ?? t.event.device_id}</p>
+                <p className="text-sm font-medium">{toast.camera?.name ?? toast.event.device_id}</p>
                 <p className="text-xs text-muted-foreground">
-                  {t.event.kind === 'motion'
-                    ? isPerson ? 'Person detected' : 'Motion detected'
-                    : 'Doorbell rang'}
+                  {toast.event.kind === 'motion'
+                    ? isPerson ? t('events.person') : t('events.motion')
+                    : t('events.ding')}
                 </p>
               </div>
             </div>
@@ -299,20 +306,21 @@ function ExpandedVideo({ stream }: { stream: string }) {
 
 
 function SidebarTabBar({ tab, onSelect }: { tab: SidebarTab; onSelect: (tab: SidebarTab) => void }) {
+  const { t } = useTranslation()
   return (
     <div className="flex shrink-0 border-b border-border">
-      {SIDEBAR_TABS.map(t => (
+      {SIDEBAR_TABS.map(item => (
         <button
-          key={t.key}
-          onClick={() => onSelect(t.key)}
+          key={item.key}
+          onClick={() => onSelect(item.key)}
           className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors border-b-2 ${
-            tab === t.key
+            tab === item.key
               ? 'border-primary text-foreground'
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          <t.icon className="h-3.5 w-3.5" />
-          {t.label}
+          <item.icon className="h-3.5 w-3.5" />
+          {t(item.label)}
         </button>
       ))}
     </div>

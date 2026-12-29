@@ -36,18 +36,18 @@ docker compose up -d
 
 ## Der Einrichtungsassistent {#the-setup-wizard}
 
-Die Schritte heißen in der App so (die Oberfläche ist auf Englisch):
+Die Schritte heißen in der App so:
 
-1. **Checks** – testet Broker, ring-mqtt, go2rtc und die Datenordner und sagt dir genau, was zu tun ist, falls etwas nicht stimmt.
+1. **Prüfung** – testet Broker, ring-mqtt, go2rtc und die Datenordner und sagt dir genau, was zu tun ist, falls etwas nicht stimmt.
 2. **Ring** – E-Mail und Passwort, dazu ein Zwei-Faktor-Code, falls dein Konto einen nutzt.
-3. **Devices** – Kameras und Gongs erscheinen, sobald ring-mqtt sie meldet.
-4. **Cameras** – gib jeder einen Namen („Haustür“ statt `Camera 169F41`) und blende aus, was du nicht brauchst.
-5. **Alerts** – optional Aufnahmen und Push-Nachrichten, mit einem Testknopf, der meldet, was wirklich passiert ist.
-6. **Finish** – optional ein Dashboard-Passwort setzen.
+3. **Geräte** – Kameras und Gongs erscheinen, sobald ring-mqtt sie meldet.
+4. **Kameras** – gib jeder einen Namen („Haustür“ statt `Kamera 169F41`) und blende aus, was du nicht brauchst.
+5. **Hinweise** – optional Aufnahmen und Push-Nachrichten, mit einem Testknopf, der meldet, was wirklich passiert ist.
+6. **Fertig** – optional ein Dashboard-Passwort setzen.
 
 Der Ring-Refresh-Token wird in `data/ring-mqtt/ring-state.json` gespeichert, und ring-mqtt wird innerhalb weniger Sekunden neu gestartet, um ihn zu laden. Du musst dich nur einmal anmelden; der Token übersteht Neustarts.
 
-Danach kannst du unter **Settings → Cameras** jederzeit Kameras umbenennen oder ausschalten. **Run setup again** im selben Bereich startet den ganzen Assistenten neu, z. B. um dich mit einem anderen Ring-Konto anzumelden.
+Danach kannst du unter **Einstellungen → Kameras** jederzeit Kameras umbenennen oder ausschalten. **Einrichtung erneut starten** im selben Bereich startet den ganzen Assistenten neu, z. B. um dich mit einem anderen Ring-Konto anzumelden.
 
 ::: details Die eigene Token-Oberfläche von ring-mqtt (Port 55123)
 ring-mqtt hat eine eigene Seite zur Token-Einrichtung auf Port 55123. Du brauchst sie nicht, und sie ist nicht freigegeben, weil sie keinerlei Anmeldung hat. Falls die Anmeldung in Ring Off scheitert, kannst du sie vorübergehend in `docker-compose.override.yml` freigeben und danach wieder entfernen:

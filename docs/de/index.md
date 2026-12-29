@@ -13,6 +13,7 @@ Ring Off ist ein selbst gehostetes Dashboard für Ring-Türklingeln und -Kameras
 - **Gerätestatus** – Akkustand und WLAN-Signal der Kameras, WLAN-Signal der Gongs.
 - **Einrichtungsassistent** – Ring-Anmeldung mit Zwei-Faktor-Code im Browser, keine Config-Dateien.
 - **Automatische Erkennung** – neue Kameras werden von selbst für das Live-Bild eingerichtet.
+- **Mehrsprachig** – Deutsch und Englisch, weitere Sprachen kann [jeder ergänzen](/de/translating).
 - **Home-Assistant-Panel**, optionales **Dashboard-Passwort**, **NAS-fähig**, **handytauglich**, Images für **x86-64 und arm64**.
 
 ## Aufbau der Dokumentation

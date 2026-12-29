@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Video, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
+import { translateMessage } from '@/lib/i18n'
 import type { DiscoveredDevice } from '@/types'
 
 interface Props {
@@ -15,6 +17,7 @@ interface Props {
 
 /** Rename cameras and choose which appear, shared by setup and settings. */
 export default function CameraEditor({ onSaved, confirmInline = false }: Props) {
+  const { t } = useTranslation()
   const [rows, setRows] = useState<DiscoveredDevice[] | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -22,7 +25,8 @@ export default function CameraEditor({ onSaved, confirmInline = false }: Props) 
 
   useEffect(() => {
     api.get<DiscoveredDevice[]>('/api/cameras/config')
-      .then(setRows)
+      // A camera nobody has named yet gets its placeholder name in this language.
+      .then(list => setRows(list.map(r => ({ ...r, name: translateMessage(r.name_message, r.name) }))))
       .catch(() => setRows([]))
   }, [])
 
@@ -46,7 +50,7 @@ export default function CameraEditor({ onSaved, confirmInline = false }: Props) 
       }
       onSaved?.()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save')
+      setError(e instanceof Error ? e.message : t('common.save_failed'))
     } finally {
       setSaving(false)
     }
@@ -55,7 +59,7 @@ export default function CameraEditor({ onSaved, confirmInline = false }: Props) 
   if (!rows) {
     return (
       <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading cameras…
+        <Loader2 className="h-4 w-4 animate-spin" /> {t('camera_editor.loading')}
       </div>
     )
   }
@@ -63,7 +67,7 @@ export default function CameraEditor({ onSaved, confirmInline = false }: Props) 
   if (rows.length === 0) {
     return (
       <p className="text-sm text-muted-foreground text-center py-6">
-        No cameras found yet. They appear here as ring-mqtt announces them.
+        {t('camera_editor.empty')}
       </p>
     )
   }
@@ -90,15 +94,16 @@ export default function CameraEditor({ onSaved, confirmInline = false }: Props) 
                 value={cam.name}
                 disabled={!on}
                 onChange={e => update(cam.device_id, { name: e.target.value })}
-                placeholder="Front door"
+                placeholder={t('camera_editor.name_placeholder')}
                 className="h-8"
               />
               <p className="text-[10px] text-muted-foreground truncate">
                 {cam.device_id}
-                {cam.battery_level != null && ` · ${cam.battery_level}% battery`}
+                {cam.battery_level != null && ` · ${t('camera_editor.battery', { level: cam.battery_level })}`}
               </p>
             </div>
-            <Switch checked={on} onCheckedChange={v => update(cam.device_id, { enabled: v })} />
+            <Switch aria-label={t('camera_editor.enabled', { camera: cam.name })}
+              checked={on} onCheckedChange={v => update(cam.device_id, { enabled: v })} />
           </div>
         )
       })}
@@ -109,7 +114,7 @@ export default function CameraEditor({ onSaved, confirmInline = false }: Props) 
         variant={confirmInline ? 'outline' : 'default'}>
         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
         {saved && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
-        {saved ? 'Saved!' : `Save ${enabledCount} camera${enabledCount !== 1 ? 's' : ''}`}
+        {saved ? t('common.saved') : t('camera_editor.save', { count: enabledCount })}
       </Button>
     </div>
   )

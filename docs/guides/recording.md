@@ -7,12 +7,13 @@ The **recorder** service listens for motion and doorbell events on MQTT and save
 Configure it in [Settings → Video Recording](/configuration/settings#recording):
 
 - **Record on Motion** and **Record on Doorbell** — switch each event type on or off
+- **Record Sound** — switch it off to save clips without an audio track
 - **Clip Duration** — 10 to 300 seconds, 60 by default
 - **Clip Retention** — clips older than this many days are deleted automatically (0 keeps them forever)
 
 A few rules worth knowing:
 
-- Clips contain **sound** if the camera sends it. There is no switch for it, so check whether you may record audio where the camera is.
+- Clips contain **sound** if the camera sends it, unless you switch off **Record Sound**. Recording audio is restricted in many places, so check your local laws. The switch applies to new clips; existing ones keep their sound.
 - One recording per camera runs at a time. An event that arrives while a clip is still recording is skipped.
 - A failed attempt is retried three times; the log shows ffmpeg's last error line.
 - The recorder stops recording when less than **512 MB** is free on the recordings volume, and logs how much is left.
@@ -29,6 +30,24 @@ data/videos/
 ```
 
 Filenames use the container's local time — set [`TZ`](/configuration/environment#tz) so they match yours.
+
+## Message for each finished clip {#clip-message}
+
+As soon as a clip is complete, the recorder publishes a message to `ring-off/<device_id>/recording`:
+
+```json
+{
+  "device_id": "abc123",
+  "kind": "motion",
+  "filename": "20260316_124334_motion.mp4",
+  "path": "abc123/20260316_124334_motion.mp4",
+  "size": 4821504
+}
+```
+
+`kind` is `motion` or `ding`, `size` is in bytes, and `path` is relative to the recordings folder. Failed recordings send nothing. The message is not retained, so a subscriber that restarts does not get old clips again.
+
+See [Use recordings in automations](/guides/home-assistant#use-recordings-in-automations) for a Home Assistant example.
 
 ## Store recordings on a NAS
 

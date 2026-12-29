@@ -32,21 +32,63 @@ services:
 
 ## Securing Mosquitto
 
-The default `config/mosquitto.conf` allows anonymous connections on the local Docker network. Before you publish port 1883 — for example for Home Assistant — enable authentication:
+The default `config/mosquitto.conf` allows anonymous connections on the local Docker network. Before you publish port 1883 — for example for Home Assistant — enable authentication.
 
-```ini
-listener 1883
-allow_anonymous false
-password_file /mosquitto/config/passwd
-```
-
-Create the password file:
+**1. Create the password file** while the broker is running. It lives in `data/mosquitto/`, so it survives updates:
 
 ```bash
-docker exec ring-mosquitto mosquitto_passwd -c /mosquitto/config/passwd myuser
+docker exec -it ring-mosquitto mosquitto_passwd -c /mosquitto/data/passwd myuser
 ```
 
-Then put the same user and password into ring-mqtt's `mqtt_url` (see [Existing MQTT broker](/guides/mqtt-broker#_2-point-ring-mqtt-at-your-broker)).
+**2. Create your own broker config** next to the default one, so `git pull` never conflicts with it:
+
+```ini
+# config/mosquitto.local.conf
+listener 1883
+allow_anonymous false
+password_file /mosquitto/data/passwd
+persistence true
+persistence_location /mosquitto/data/
+log_dest stdout
+```
+
+**3. Use it, and publish the port:**
+
+```yaml
+# docker-compose.override.yml
+services:
+  mosquitto:
+    volumes:
+      - ./config/mosquitto.local.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "1883:1883"   # only if something outside Docker needs the broker
+```
+
+**4. Give all three services the login.** The webapp and the recorder read it from `.env` next to `docker-compose.yml`:
+
+```ini
+# .env
+MQTT_USER=myuser
+MQTT_PASSWORD='mypassword'
+```
+
+ring-mqtt reads it from `mqtt_url` in `data/ring-mqtt/config.json`: `mqtt://myuser:mypassword@mosquitto:1883`. Special characters in the password must be URL-encoded there (`@` becomes `%40`), but not in `.env`. Don't use a colon in the password: ring-mqtt can't read it, even encoded.
+
+**5. Apply it:**
+
+```bash
+docker compose up -d
+```
+
+```bash
+docker compose restart ring-mqtt
+```
+
+`docker compose logs webapp recorder` should show `MQTT connected`. `MQTT broker refused the connection` means the login is wrong or missing.
+
+::: tip Debugging commands need the login too
+Add `-u myuser -P mypassword` to the `mosquitto_sub` commands in [Troubleshooting](/troubleshooting).
+:::
 
 ## Dashboard password
 

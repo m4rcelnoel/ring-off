@@ -34,6 +34,10 @@ https://gotify.yourhost.com/message?token=YOUR_APP_TOKEN
 | Notify on Low Battery | on | a battery drops below the **Low Battery Threshold** (20 % by default) |
 | Notify on Connection Lost | on | a device goes offline |
 
+## Language
+
+The server sends the notifications and doesn't know which language your phone uses. Choose it under **Settings → Notification Language**; all recipients get the same text.
+
 ## Test it
 
 The setup wizard's **Alerts** step has a **Send a test notification** button that reports the exact HTTP status. Open it via **Settings → Run setup again**.

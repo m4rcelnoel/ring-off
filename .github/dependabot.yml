@@ -1,30 +1,58 @@
 # Versions are pinned everywhere (images, Python lock files, GitHub Actions by
 # commit SHA), so nothing changes behind our back. Dependabot proposes the
 # updates as pull requests instead, where the tests run before anything ships.
+#
+# Pull requests go to staging, where all work lands first. Small updates arrive
+# together; major versions come separately, so one that breaks does not hold up
+# the rest. GitHub reads this file from main only.
 version: 2
 updates:
   - package-ecosystem: pip
     directories: ["/webapp", "/recorder"]
+    target-branch: staging
     schedule: { interval: weekly }
     groups:
-      python: { patterns: ["*"] }
+      python:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # firebase-messaging (via ring-doorbell) requires http-ece ~=1.1.0.
+      # Remove this once it accepts a newer version.
+      - dependency-name: http-ece
+        versions: [">=1.2"]
 
   - package-ecosystem: npm
     directories: ["/webapp/frontend", "/docs"]
+    target-branch: staging
     schedule: { interval: weekly }
     groups:
-      npm: { patterns: ["*"] }
+      # These only work in matching major versions.
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: [major]
+      vite:
+        patterns: ["vite", "@vitejs/*"]
+        update-types: [major]
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
 
   - package-ecosystem: docker
     directories: ["/webapp", "/recorder"]
+    target-branch: staging
     schedule: { interval: weekly }
+    groups:
+      # Both services stay on the same Python version.
+      python-image: { patterns: ["python"] }
 
   - package-ecosystem: docker-compose
     directory: "/"
+    target-branch: staging
     schedule: { interval: weekly }
 
   - package-ecosystem: github-actions
     directory: "/"
+    target-branch: staging
     schedule: { interval: weekly }
     groups:
       actions: { patterns: ["*"] }

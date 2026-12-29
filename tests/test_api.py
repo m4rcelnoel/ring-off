@@ -59,6 +59,15 @@ def save(app, **overrides):
     return app.load_settings()
 
 
+def test_sound_can_be_switched_off_and_stays_off(app):
+    assert asyncio.run(app.get_settings())["record_audio"] is True
+    assert save(app, record_audio=False)["record_audio"] is False
+    # An older open tab does not send the field.
+    assert save(app)["record_audio"] is False
+    assert asyncio.run(app.get_settings())["record_audio"] is False
+    assert save(app, record_audio=True)["record_audio"] is True
+
+
 def test_clip_duration_is_clamped(app):
     assert save(app, record_duration=5)["record_duration"] == 10
     assert save(app, record_duration=9000)["record_duration"] == 300

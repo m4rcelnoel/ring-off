@@ -3,11 +3,13 @@
 # architecture, so this stage runs once on the build machine's own platform.
 # Emulating it for arm64 under QEMU was slow and could crash npm ci with
 # "qemu: uncaught target signal 4 (Illegal instruction)", hanging the CI build.
-FROM --platform=$BUILDPLATFORM node:20.20.2-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine AS frontend
 WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+# Imported as ../locales, the same place as in the repository.
+COPY locales/ /locales/
 RUN npm run build
 # Hand the same version to the backend stage, so both report one number.
 RUN node -p "require('./package.json').version" > /version.txt
@@ -29,7 +31,8 @@ RUN pip install --no-cache-dir --require-hashes -r requirements-lock.txt
 # volumes to this user, then drops root for the app itself.
 RUN groupadd --gid 1000 app && useradd --uid 1000 --gid app --no-create-home --shell /usr/sbin/nologin app
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-COPY main.py .
+COPY main.py i18n.py ./
+COPY locales/ ./locales/
 COPY --from=frontend /version.txt ./version.txt
 COPY --from=frontend /frontend/dist ./static
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

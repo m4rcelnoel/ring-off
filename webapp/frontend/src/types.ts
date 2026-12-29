@@ -1,6 +1,10 @@
+import type { ServerMessage } from '@/lib/i18n'
+
 export interface Camera {
   id: string
   name: string
+  /** Set while the name is only a placeholder nobody has chosen. */
+  name_message?: ServerMessage | null
   stream: string
   device_id?: string | null
   has_snapshot?: boolean
@@ -48,9 +52,12 @@ export interface Settings {
   ha_token_set: boolean
   record_motion: boolean
   record_ding: boolean
+  record_audio: boolean
   record_duration: number
   retention_days: number
   notify_url: string
+  /** '' until someone has chosen one. */
+  notify_language: string
   notify_on_motion: boolean
   notify_on_ding: boolean
   notify_on_low_battery: boolean
@@ -80,9 +87,11 @@ export interface SetupState {
 export interface PreflightCheck {
   key: string
   label: string
+  label_message: ServerMessage
   ok: boolean
   required: boolean
   hint: string | null
+  hint_message: ServerMessage | null
 }
 
 export interface Preflight {
@@ -93,6 +102,8 @@ export interface Preflight {
 export interface DiscoveredDevice {
   device_id: string
   name: string
+  /** Set while the name is only a placeholder nobody has chosen. */
+  name_message?: ServerMessage | null
   enabled?: boolean
   battery_level?: number | null
   wifi_signal?: number | null

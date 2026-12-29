@@ -51,13 +51,22 @@ services:
       - MQTT_PORT=1883
 ```
 
-### 4. Allow the `ring/#` topic
+If the broker needs a login, put it in `.env` next to `docker-compose.yml`. The compose file passes it to both services:
 
-ring-mqtt publishes and subscribes to the `ring/#` topic tree. Make sure your broker's ACL permits this for your user, or allows anonymous access from the Docker network. Example Mosquitto ACL entry:
+```ini
+# .env
+MQTT_USER=myuser
+MQTT_PASSWORD='mypassword'
+```
+
+### 4. Allow the `ring/#` and `ring-off/#` topics {#_4-allow-the-ring-topic}
+
+ring-mqtt publishes and subscribes to the `ring/#` topic tree, and the recorder announces finished clips under `ring-off/#`. Make sure your broker's ACL permits both for your user, or allows anonymous access from the Docker network. Example Mosquitto ACL entry:
 
 ```
 user myuser
 topic readwrite ring/#
+topic readwrite ring-off/#
 ```
 
 ### 5. Restart

@@ -15,6 +15,7 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname, './src') },
   },
   server: {
+    fs: { allow: ['..'] },   // the language files in ../locales
     proxy: {
       '/api':        'http://localhost:8080',
       '/proxy':      'http://localhost:8080',

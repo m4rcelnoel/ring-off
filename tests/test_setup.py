@@ -234,7 +234,7 @@ def test_a_successful_test_reports_ok(app, monkeypatch):
     monkeypatch.setattr(app, "post_notification", fake)
     result = get(app.setup_test_notification(
         app.TestNotificationRequest(notify_url="https://ntfy.sh/topic")))
-    assert result == {"ok": True, "detail": "HTTP 200"}
+    assert result == {"ok": True, "detail": "HTTP 200", "detail_message": None}
 
 
 def test_a_failing_test_surfaces_the_reason(app, monkeypatch):

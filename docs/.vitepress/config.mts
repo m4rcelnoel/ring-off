@@ -39,6 +39,7 @@ function sidebarEn(): DefaultTheme.SidebarItem[] {
       items: [
         { text: 'Troubleshooting', link: '/troubleshooting' },
         { text: 'Development', link: '/development' },
+        { text: 'Translating', link: '/translating' },
       ],
     },
   ]
@@ -78,6 +79,7 @@ function sidebarDe(): DefaultTheme.SidebarItem[] {
       items: [
         { text: 'Fehlerbehebung', link: '/de/troubleshooting' },
         { text: 'Entwicklung', link: '/de/development' },
+        { text: 'Übersetzen', link: '/de/translating' },
       ],
     },
   ]

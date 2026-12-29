@@ -5,7 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-29
+
+### Upgrading
+
+- **Run `git pull` before `docker compose pull`.** The compose file moves Mosquitto to 2.1.4 and changes its health check.
+- **The web UI may switch language.** It now follows your browser, so a German browser shows Ring Off in German. Choose English at the top of the settings to go back.
+- **Push notifications stay in English** until you pick another language under Settings → Notification Language. If an automation reacts to their wording, keep them in English.
+
+### Added
+- **Ring Off speaks your language** — the web UI, server messages and push notifications are available in English and German. The UI follows the browser; change it on the login page, in the setup wizard or in the settings. Push notifications stay in English until you choose another language under Settings → Notification Language.
+- **Add a language with one file** — copy `webapp/locales/en.json`, translate it and open a pull request. See [Translating Ring Off](docs/translating.md). Missing texts are shown in English, and every pull request is checked for mistakes that would break the app.
+- API errors carry `code` and `params` next to the English `detail`.
+- **MQTT message for every finished clip** — the recorder publishes to `ring-off/<device_id>/recording` with the file path, event type and size, so Home Assistant can analyse a clip or attach it to a notification ([#22](https://github.com/m4rcelnoel/ring-off/issues/22)). The Home Assistant guide has a ready-made automation.
+- **Record Sound switch** — under Settings → Video Recording and in the setup wizard. Switched off, new clips are saved without an audio track. It is on by default, as before; check your local laws on audio recording.
+- **`MQTT_USER` and `MQTT_PASSWORD`** — the webapp and the recorder can now log in to a broker that requires it. Set both in `.env`.
+
+### Changed
+- Mosquitto 2.1.4 (was 2.1.2).
+- Cameras that were never named are called the same on the dashboard as in the settings, for example "Camera DEF456".
+- The event feed writes times as "5 min. ago" instead of "5m ago", and dates and numbers follow the chosen language.
+- The setup wizard says that your clips stay on your server. It used to claim that nothing leaves your network, but Ring cameras always connect through the Ring cloud.
+- The web UI is built with Node 26, and the GitHub Actions are updated.
+
+### Fixed
+- The setup wizard no longer runs off the side of phone screens.
+- Push notifications through ntfy failed when the title contained characters such as umlauts.
+- **Securing Mosquitto as documented broke the stack.** The webapp and recorder could not log in, the broker's health check failed so they never started, and the password file was lost when the container was recreated. The health check no longer needs a login, and the guide is rewritten.
+- A broker that refused the login was reported as connected. The logs and the setup wizard now say what is wrong.
 
 ## [1.5.0] - 2026-12-26
 

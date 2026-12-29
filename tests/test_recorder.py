@@ -261,6 +261,13 @@ def test_clips_keep_their_sound(rec, monkeypatch, tmp_path):
     assert cmd[cmd.index("-c:v") + 1] == "copy"
     assert cmd[cmd.index("-c:a") + 1] == "aac"
     assert "-c" not in cmd
+    assert "-an" not in cmd
+
+    # Switched off: no audio track at all.
+    rec.SETTINGS_FILE.write_text(json.dumps({"record_audio": False}))
+    rec.run_ffmpeg("cam", tmp_path / "x.mp4", 5)
+    assert "-an" in seen["cmd"]
+    assert "-c:a" not in seen["cmd"]
 
 
 # ── Audit N-07, N-08, N-12 ────────────────────────────────────────────────────
@@ -296,3 +303,114 @@ def test_recorder_and_webapp_pick_the_same_credentials(rec, app, ring_config, mo
     ring_config(**cfg)
     rec.RING_MQTT_CONFIG.write_text(app.RING_MQTT_CONFIG.read_text())
     assert rec.rtsp_credentials() == app._rtsp_credentials()
+
+
+# ── Broker login and the message about a finished clip ────────────────────────
+
+class FakeClient:
+    def __init__(self, *args, **kwargs):
+        self.published = []
+        self.login = None
+        self.subscribed = []
+
+    def publish(self, topic, payload, qos=0, retain=False):
+        self.published.append((topic, json.loads(payload), qos, retain))
+
+    def username_pw_set(self, user, password=None):
+        self.login = (user, password)
+
+    def subscribe(self, topic):
+        self.subscribed.append(topic)
+
+    def connect(self, *args):
+        pass
+
+    def loop_forever(self):
+        pass
+
+
+def _join_threads(rec):
+    for t in rec.threading.enumerate():
+        if t is not rec.threading.current_thread():
+            t.join(timeout=5)
+
+
+def _deliver(rec, client, kind="motion"):
+    class Msg:
+        topic = f"ring/loc/camera/cam/{kind}/state"
+        payload = b"ON"
+
+    rec.on_message(client, None, Msg())
+    _join_threads(rec)
+
+
+def test_a_finished_clip_is_announced(rec, monkeypatch):
+    def save(device_id, out, duration):
+        out.write_bytes(b"x" * 100)
+        return True, ""
+
+    monkeypatch.setattr(rec, "free_bytes", lambda path: -1)
+    monkeypatch.setattr(rec, "run_ffmpeg", save)
+    client = FakeClient()
+    _deliver(rec, client, "ding")
+
+    clip = next((rec.VIDEO_PATH / "cam").glob("*.mp4"))
+    assert client.published == [("ring-off/cam/recording", {
+        "device_id": "cam",
+        "kind": "ding",
+        "filename": clip.name,
+        "path": f"cam/{clip.name}",
+        "size": 100,
+    }, 1, False)]
+
+
+def test_a_failed_recording_is_not_announced(rec, monkeypatch):
+    monkeypatch.setattr(rec, "RETRY_DELAY", 0)
+    monkeypatch.setattr(rec, "free_bytes", lambda path: -1)
+    monkeypatch.setattr(rec, "run_ffmpeg", lambda *a: (False, "stream not ready"))
+    client = FakeClient()
+    _deliver(rec, client)
+    assert client.published == []
+
+
+def test_a_failing_announcement_keeps_the_clip_and_frees_the_camera(rec, monkeypatch):
+    def save(device_id, out, duration):
+        out.write_bytes(b"x")
+        return True, ""
+
+    class Broken(FakeClient):
+        def publish(self, *args, **kwargs):
+            raise RuntimeError("queue full")
+
+    monkeypatch.setattr(rec, "free_bytes", lambda path: -1)
+    monkeypatch.setattr(rec, "run_ffmpeg", save)
+    _deliver(rec, Broken())
+    assert list((rec.VIDEO_PATH / "cam").glob("*.mp4"))
+    assert "cam" not in rec._busy
+
+
+@pytest.mark.parametrize("user, password, login", [
+    ("", "", None),
+    ("ring", "p@ss:word", ("ring", "p@ss:word")),
+    ("ring", "", ("ring", None)),
+])
+def test_the_recorder_logs_in_to_the_broker(rec, monkeypatch, user, password, login):
+    client = FakeClient()
+    monkeypatch.setattr(rec, "MQTT_USER", user)
+    monkeypatch.setattr(rec, "MQTT_PASSWORD", password)
+    monkeypatch.setattr(rec.mqtt, "Client", lambda *a, **k: client)
+    monkeypatch.setattr(rec, "cleanup_old_recordings", lambda: None)
+    rec.main()
+    assert client.login == login
+
+
+def test_a_refused_login_is_logged_and_not_subscribed(rec, capsys):
+    from paho.mqtt.packettypes import PacketTypes
+    from paho.mqtt.reasoncodes import ReasonCode
+
+    client = FakeClient()
+    rec.on_connect(client, None, None, ReasonCode(PacketTypes.CONNACK, "Not authorized"))
+    assert client.subscribed == []
+    assert "MQTT_USER" in capsys.readouterr().out
+    rec.on_connect(client, None, None, ReasonCode(PacketTypes.CONNACK, "Success"))
+    assert len(client.subscribed) == 2

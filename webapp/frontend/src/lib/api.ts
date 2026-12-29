@@ -1,7 +1,14 @@
+import i18n, { translateMessage, type ServerMessage } from '@/lib/i18n'
+
 // FastAPI sends `detail` as a string for HTTPException and as a list of
 // {msg, ...} objects for validation errors (422).
-function errorMessage(detail: unknown, status: number): string {
-  if (typeof detail === 'string' && detail) return detail
+// Ring Off's own errors also carry `code` and `params`, so they can be shown in
+// the user's language; `detail` stays the English text.
+function errorMessage(data: (Partial<ServerMessage> & { detail?: unknown }) | null, status: number): string {
+  const detail = data?.detail
+  if (typeof detail === 'string' && detail) {
+    return translateMessage(data?.code ? { code: data.code, params: data.params } : null, detail)
+  }
   if (Array.isArray(detail)) {
     const msgs = detail
       .map(d => (d && typeof d === 'object' && 'msg' in d ? String(d.msg) : ''))
@@ -25,7 +32,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
-  })
+  }).catch(() => { throw new Error(i18n.t('errors.network')) })
   // A proxy or a crash can answer with plain text ("Internal Server Error");
   // parsing that as JSON used to surface "Unexpected token 'I'…" in the UI.
   let data: any = null
@@ -34,7 +41,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   }
   // 401 from the login endpoint itself just means a wrong password.
   if (res.status === 401 && path !== '/api/app/login') notifyAuthChanged()
-  if (!res.ok) throw new Error(errorMessage(data?.detail, res.status))
+  if (!res.ok) throw new Error(errorMessage(data, res.status))
   return data as T
 }
 
