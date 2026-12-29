@@ -7,7 +7,7 @@ docker compose ps                        # alle Container sollten "Up" sein
 docker compose logs --tail=50 <dienst>   # einen bestimmten Dienst prüfen
 ```
 
-Der Schritt **Checks** im Einrichtungsassistenten führt dieselben Prüfungen im Browser aus: **Settings → Run setup again**.
+Der Schritt **Prüfung** im Einrichtungsassistenten führt dieselben Prüfungen im Browser aus: **Einstellungen → Einrichtung erneut starten**.
 
 ## Kameras erscheinen nicht im Dashboard {#cameras-do-not-appear-in-the-dashboard}
 
@@ -68,7 +68,7 @@ Die `${RTSP_USER}`-Platzhalter kamen aus der `.env`, und deine Ring-Zugangsdaten
 ## Aufnahmen werden nicht gespeichert {#recordings-are-not-being-saved}
 
 1. **Log des Recorders prüfen:** `docker compose logs recorder`
-2. **Aufnahme-Einstellungen prüfen** – *Record on Motion* und *Record on Doorbell*. Ist eine aus, steht im Log `motion recording disabled, skipping`.
+2. **Aufnahme-Einstellungen prüfen** – *Bei Bewegung aufnehmen* und *Beim Klingeln aufnehmen*. Ist eine aus, steht im Log `motion recording disabled, skipping`.
 3. **Speicherplatz prüfen** – der Recorder hört unter 512 MB freiem Platz auf dem Aufnahme-Volume auf und schreibt ins Log, wie viel übrig ist.
 4. **Ist das Volume beschreibbar?** Der Recorder läuft als UID 1000 ([`APP_UID`](/de/configuration/environment#rarely-needed)) und muss nach `/videos` schreiben können. Bei einem NAS brauchen Recorder und Webapp das Mount – siehe [Aufnahmen & NAS](/de/guides/recording#store-recordings-on-a-nas).
 5. **Ein Clip wurde übersprungen** – pro Kamera läuft nur eine Aufnahme; ein Ereignis während einer laufenden Aufnahme wird übersprungen. Fehlgeschlagene Versuche werden dreimal wiederholt und mit der letzten Fehlerzeile von ffmpeg geloggt.
@@ -79,7 +79,7 @@ Die `${RTSP_USER}`-Platzhalter kamen aus der `.env`, und deine Ring-Zugangsdaten
    ```bash
    docker exec ring-webapp python -c "import httpx; print(httpx.post('https://ntfy.sh/dein-topic', content=b'test').status_code)"
    ```
-   `200` heißt, der Server erreicht ntfy.sh. Der Schritt **Alerts** im Assistenten hat einen Testknopf, der den genauen HTTP-Status meldet.
+   `200` heißt, der Server erreicht ntfy.sh. Der Schritt **Hinweise** im Assistenten hat einen Testknopf, der den genauen HTTP-Status meldet.
 2. **Log der Webapp prüfen** auf HTTP-Fehler, wenn Ereignisse kommen:
    ```bash
    docker compose logs webapp | grep -i "notif\|error"

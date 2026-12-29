@@ -92,7 +92,7 @@ Ergänze `-u myuser -P mypassword` bei den `mosquitto_sub`-Befehlen unter [Fehle
 
 ## Dashboard-Passwort {#dashboard-password}
 
-Schalte **Password Protection** in den [Einstellungen](/de/configuration/settings#access) ein, um einen Login vor das Dashboard zu schalten. Wenn Ring Off von außerhalb deines Heimnetzes erreichbar ist, solltest du das tun – und einen Reverse Proxy mit HTTPS davorsetzen.
+Schalte den **Passwortschutz** in den [Einstellungen](/de/configuration/settings#access) ein, um einen Login vor das Dashboard zu schalten. Wenn Ring Off von außerhalb deines Heimnetzes erreichbar ist, solltest du das tun – und einen Reverse Proxy mit HTTPS davorsetzen.
 
 ## Benutzer der Container {#container-users}
 

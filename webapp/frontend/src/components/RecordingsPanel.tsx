@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Bell, PersonStanding, Footprints, Trash2, Play, RefreshCw, Video } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
+import { formatBytes, formatDate } from '@/lib/utils'
 import type { Camera, Clip } from '@/types'
 
 interface Props {
   cameras: Camera[]
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleString(undefined, {
-    month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  })
 }
 
 interface VideoModalProps {
@@ -28,6 +17,7 @@ interface VideoModalProps {
 }
 
 function VideoModal({ clip, cameraName, onClose }: VideoModalProps) {
+  const { t } = useTranslation()
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
@@ -42,7 +32,7 @@ function VideoModal({ clip, cameraName, onClose }: VideoModalProps) {
             <span className="font-medium text-sm">{cameraName}</span>
             <span className="text-xs text-muted-foreground ml-2">{clip.filename}</span>
           </div>
-          <Button size="sm" variant="ghost" onClick={onClose}>✕</Button>
+          <Button size="sm" variant="ghost" aria-label={t('common.close')} onClick={onClose}>✕</Button>
         </div>
         <video
           src={`/recordings/files/${clip.path}`}
@@ -57,6 +47,7 @@ function VideoModal({ clip, cameraName, onClose }: VideoModalProps) {
 }
 
 export default function RecordingsPanel({ cameras }: Props) {
+  const { t } = useTranslation()
   const [clips, setClips] = useState<Clip[]>([])
   const [loading, setLoading] = useState(true)
   const [playing, setPlaying] = useState<Clip | null>(null)
@@ -73,7 +64,7 @@ export default function RecordingsPanel({ cameras }: Props) {
       setClips(data)
       setError(null)
     } catch (e) {
-      setError(`Could not load recordings: ${e instanceof Error ? e.message : e}`)
+      setError(t('recordings.load_failed', { reason: e instanceof Error ? e.message : String(e) }))
     } finally {
       setLoading(false)
     }
@@ -82,7 +73,7 @@ export default function RecordingsPanel({ cameras }: Props) {
   useEffect(() => { loadClips() }, [])
 
   async function deleteClip(clip: Clip) {
-    if (!window.confirm(`Delete ${clip.filename}? This cannot be undone.`)) return
+    if (!window.confirm(t('recordings.confirm_delete', { file: clip.filename }))) return
     const key = clip.path
     setDeleting(key)
     try {
@@ -91,7 +82,8 @@ export default function RecordingsPanel({ cameras }: Props) {
       setError(null)
     } catch (e) {
       // Used to be ignored: the clip simply stayed in the list, unexplained.
-      setError(`Could not delete ${clip.filename}: ${e instanceof Error ? e.message : e}`)
+      setError(t('recordings.delete_failed',
+        { file: clip.filename, reason: e instanceof Error ? e.message : String(e) }))
     } finally {
       setDeleting(null)
     }
@@ -100,7 +92,7 @@ export default function RecordingsPanel({ cameras }: Props) {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-40 text-muted-foreground text-sm">
-        Loading recordings…
+        {t('recordings.loading')}
       </div>
     )
   }
@@ -116,7 +108,7 @@ export default function RecordingsPanel({ cameras }: Props) {
     return (
       <div className="flex flex-col items-center justify-center h-40 text-muted-foreground gap-2">
         <Video className="h-8 w-8 opacity-20" />
-        <span className="text-sm">No recordings yet</span>
+        <span className="text-sm">{t('recordings.empty')}</span>
       </div>
     )
   }
@@ -158,7 +150,7 @@ export default function RecordingsPanel({ cameras }: Props) {
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7"
-                  title="Play"
+                  title={t('recordings.play')}
                   onClick={() => setPlaying(clip)}
                 >
                   <Play className="h-3.5 w-3.5" />
@@ -167,7 +159,7 @@ export default function RecordingsPanel({ cameras }: Props) {
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7 text-destructive hover:text-destructive"
-                  title="Delete"
+                  title={t('recordings.delete')}
                   disabled={deleting === clip.path}
                   onClick={() => deleteClip(clip)}
                 >

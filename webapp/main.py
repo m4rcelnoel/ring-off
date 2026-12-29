@@ -46,6 +46,8 @@ import paho.mqtt.client as mqtt
 from ring_doorbell import Auth, AuthenticationError, Requires2FAError
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from i18n import FALLBACK, LANGUAGES, ApiError, Message, payload, translate
+
 # ── Config ────────────────────────────────────────────────────────────────────
 
 RING_MQTT_CONFIG  = Path(os.getenv("RING_MQTT_CONFIG",  "/ring-mqtt-data/config.json"))
@@ -148,6 +150,7 @@ SETTINGS_DEFAULTS: dict = {
     "record_duration":           60,
     "retention_days":            30,
     "notify_url":                "",
+    "notify_language":           "",   # blank = never chosen, sent in English
     "notify_on_motion":          True,
     "notify_on_ding":            True,
     "notify_on_low_battery":     True,
@@ -171,7 +174,16 @@ def camera_disabled(device_id: str, settings: dict | None = None) -> bool:
 def device_label(device_id: str, settings: dict | None = None, kind: str = "camera") -> str:
     """The name the user gave a device, for messages people read."""
     settings = settings if settings is not None else load_settings()
-    return (settings.get("camera_names") or {}).get(device_id) or f"{kind} {device_id}"
+    name = (settings.get("camera_names") or {}).get(device_id)
+    unnamed = "push.unnamed_chime" if kind == "chime" else "push.unnamed_camera"
+    return name or translate(notify_language(settings), unnamed, id=device_id)
+
+
+def notify_language(settings: dict) -> str:
+    """Language of push messages. The server sends them, and it cannot know what
+    the recipient's phone speaks, so this is a setting of its own."""
+    language = settings.get("notify_language") or FALLBACK
+    return language if language in LANGUAGES else FALLBACK
 
 
 _settings_cache: dict | None = None
@@ -434,14 +446,14 @@ async def _internal_addresses() -> set[str]:
     return set().union(*results)
 
 
-async def outbound_url_error(url: str) -> str | None:
+async def outbound_url_error(url: str) -> Message | None:
     """Why the backend must not fetch `url`, or None if it may."""
     parts = urlsplit(url.strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
-        return "Only http:// and https:// URLs are allowed"
+        return Message("errors.url_scheme")
     host = parts.hostname.lower().rstrip(".")
     if host in _internal_hostnames():
-        return "Internal addresses (Ring Off's own services, localhost, link-local) are not allowed"
+        return Message("errors.url_internal")
     addresses = await _resolve(host)
     internal = await _internal_addresses()
     for addr in addresses:
@@ -450,8 +462,16 @@ async def outbound_url_error(url: str) -> str | None:
             ip = ip.ipv4_mapped
         if (ip.is_loopback or ip.is_link_local or ip.is_multicast
                 or ip.is_unspecified or ip.is_reserved or addr in internal):
-            return "Internal addresses (Ring Off's own services, localhost, link-local) are not allowed"
+            return Message("errors.url_internal")
     return None
+
+
+def _header_text(text: str) -> str:
+    """HTTP headers are ASCII. ntfy decodes RFC 2047, so "Tür" and "Дверь" get
+    through; unencoded, httpx refused to send the request at all."""
+    if text.isascii():
+        return text
+    return f"=?UTF-8?B?{base64.b64encode(text.encode()).decode()}?="
 
 
 async def post_notification(url: str, title: str, body: str) -> tuple[bool, str]:
@@ -471,11 +491,11 @@ async def post_notification(url: str, title: str, body: str) -> tuple[bool, str]
                     url, json={"title": title, "message": body, "priority": 5})
             else:
                 resp = await client.post(
-                    url, headers={"Title": title}, content=body.encode())
+                    url, headers={"Title": _header_text(title)}, content=body.encode())
     except Exception as e:
         # The exception text would tell a caller whether a port is open.
         print(f"Notification to {host} failed: {e}")
-        return False, f"Could not reach {host}"
+        return False, Message("errors.host_unreachable", host=host)
 
     if resp.status_code < 300:
         return True, f"HTTP {resp.status_code}"
@@ -501,12 +521,17 @@ async def send_notification(event: dict) -> None:
     person = event.get("person_detected", False)
     where = device_label(device_id, settings)
 
-    if kind == "motion":
-        title = "Person Detected" if person else "Motion Detected"
-        body = f"{'Person' if person else 'Motion'} detected at {where}"
+    language = notify_language(settings)
+
+    if kind == "motion" and person:
+        title = translate(language, "push.person_title")
+        body = translate(language, "push.person_body", camera=where)
+    elif kind == "motion":
+        title = translate(language, "push.motion_title")
+        body = translate(language, "push.motion_body", camera=where)
     else:
-        title = "Doorbell"
-        body = f"Doorbell rang at {where}"
+        title = translate(language, "push.ding_title")
+        body = translate(language, "push.ding_body", camera=where)
 
     ok, detail = await post_notification(notify_url, title, body)
     if not ok:
@@ -996,9 +1021,10 @@ def setup_mqtt() -> mqtt.Client:
                             if device_id not in _low_battery_notified:
                                 _low_battery_notified.add(device_id)
                                 schedule(send_device_alert(
-                                    "Low Battery",
-                                    f"Battery at {battery}% on "
-                                    f"{device_label(device_id, cfg, device_type)}",
+                                    translate(notify_language(cfg), "push.battery_title"),
+                                    translate(notify_language(cfg), "push.battery_body",
+                                              level=battery,
+                                              device=device_label(device_id, cfg, device_type)),
                                 ))
                         elif battery > threshold:
                             _low_battery_notified.discard(device_id)
@@ -1021,8 +1047,9 @@ def setup_mqtt() -> mqtt.Client:
                 if status == "offline" and prev != "offline":
                     if cfg.get("notify_on_connection_lost", True):
                         schedule(send_device_alert(
-                            "Device Offline",
-                            f"Connection lost to {device_label(device_id, cfg, parts[2])}",
+                            translate(notify_language(cfg), "push.offline_title"),
+                            translate(notify_language(cfg), "push.offline_body",
+                                      device=device_label(device_id, cfg, parts[2])),
                         ))
 
         except Exception as e:
@@ -1102,13 +1129,13 @@ class AuthMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         # CSRF: before the session check, so login and logout are covered too.
         if request.method not in _SAFE_METHODS and cross_site_request(request.headers):
-            return JSONResponse({"detail": "Cross-site request refused"}, status_code=403)
+            return JSONResponse(ApiError(403, "errors.cross_site").body(), status_code=403)
         if path in _UNPROTECTED_PATHS or request_is_authorized(request.cookies):
             return await call_next(request)
 
         # Block protected API / streaming paths
         if any(path.startswith(p) for p in _PROTECTED_PREFIXES):
-            return JSONResponse({"detail": "Not authenticated"}, status_code=401)
+            return JSONResponse(ApiError(401, "errors.not_authenticated").body(), status_code=401)
 
         # Static files pass through (React app renders the login screen)
         return await call_next(request)
@@ -1134,6 +1161,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(AuthMiddleware)
+
+
+@app.exception_handler(ApiError)
+async def api_error(request: Request, error: ApiError) -> JSONResponse:
+    return JSONResponse(error.body(), status_code=error.status_code)
+
 
 # Video arrives over MSE (blob:) or WebRTC, events over a same-origin
 # WebSocket; UI libraries inject <style> tags, hence 'unsafe-inline' for styles.
@@ -1184,6 +1217,7 @@ class SettingsRequest(BaseModel):
     record_duration: int = 60
     retention_days: int = 30
     notify_url: str = ""
+    notify_language: str | None = None   # None: keep the stored choice
     notify_on_motion: bool = True
     notify_on_ding: bool = True
     notify_on_low_battery: bool = True
@@ -1193,6 +1227,7 @@ class SettingsRequest(BaseModel):
 
 class TestNotificationRequest(BaseModel):
     notify_url: str = ""
+    notify_language: str | None = None   # None: the stored choice
 
 class CameraSelection(BaseModel):
     device_id: str = Field(pattern=DEVICE_ID_PATTERN)
@@ -1209,8 +1244,7 @@ BCRYPT_MAX_BYTES = 72
 
 def _check_password_length(*passwords: str) -> None:
     if any(len(p.encode()) > BCRYPT_MAX_BYTES for p in passwords):
-        raise HTTPException(
-            422, f"Password is too long (at most {BCRYPT_MAX_BYTES} bytes)")
+        raise ApiError(422, "errors.password_too_long", max=BCRYPT_MAX_BYTES)
 
 
 class AppLoginRequest(BaseModel):
@@ -1398,13 +1432,12 @@ async def app_login(req: AppLoginRequest, request: Request, response: Response):
     else:
         key = f"ip:{request.client.host if request.client else 'unknown'}"
     if _login_blocked(key):
-        raise HTTPException(
-            429, "Too many failed attempts — wait a few minutes and try again")
+        raise ApiError(429, "errors.too_many_attempts")
 
     _check_password_length(req.password)
     if not bcrypt.checkpw(req.password.encode(), password_hash.encode()):
         _record_login_failure(key)
-        raise HTTPException(401, "Wrong password")
+        raise ApiError(401, "errors.wrong_password")
 
     _login_attempts.pop(key, None)
     _new_session(response)
@@ -1430,7 +1463,7 @@ async def set_password(req: SetPasswordRequest, request: Request = None,
     # Changing or clearing an existing password requires proving you know it —
     # a session alone is not enough, since a borrowed browser would do.
     if existing and not bcrypt.checkpw(req.current_password.encode(), existing.encode()):
-        raise HTTPException(403, "Current password is incorrect")
+        raise ApiError(403, "errors.wrong_current_password")
 
     if req.password:
         settings["app_password_hash"] = bcrypt.hashpw(
@@ -1548,19 +1581,21 @@ async def setup_preflight():
     """Health of everything onboarding depends on, with a fix for each failure."""
     checks: list[dict] = []
 
-    def add(key: str, label: str, ok: bool, hint: str, required: bool = True) -> None:
-        checks.append({"key": key, "label": label, "ok": ok,
-                       "required": required, "hint": None if ok else hint})
+    def add(key: str, ok: bool, hint: Message, required: bool = True) -> None:
+        label = Message(f"preflight.{key}")
+        checks.append({"key": key, "label": label, "label_message": payload(label),
+                       "ok": ok, "required": required,
+                       "hint": None if ok else hint,
+                       "hint_message": None if ok else payload(hint)})
 
     broker_up = _mqtt_connected or await asyncio.to_thread(_tcp_open, MQTT_HOST, MQTT_PORT)
     # An open port is not enough when the broker rejects our login.
     login_refused = broker_up and not _mqtt_connected and bool(_mqtt_refused)
-    add("mqtt", "MQTT broker", broker_up and not login_refused,
-        f"The broker at {MQTT_HOST}:{MQTT_PORT} refused the login ({_mqtt_refused}). "
-        f"Set MQTT_USER and MQTT_PASSWORD for the webapp and the recorder."
+    broker = f"{MQTT_HOST}:{MQTT_PORT}"
+    add("mqtt", broker_up and not login_refused,
+        Message("preflight.mqtt_refused", address=broker, reason=_mqtt_refused)
         if login_refused else
-        f"No broker at {MQTT_HOST}:{MQTT_PORT}. Run `docker compose ps mosquitto` "
-        f"— without it no events or devices arrive.")
+        Message("preflight.mqtt_down", address=broker))
 
     # RTSP alone is not enough: ring-mqtt only starts its RTSP server after it
     # has authenticated with Ring, so on a fresh install this check failed, the
@@ -1568,9 +1603,7 @@ async def setup_preflight():
     # that would bring RTSP up — was unreachable.
     ring_mqtt_ok = (await asyncio.to_thread(_tcp_open, RTSP_HOST, RING_MQTT_UI_PORT)
                     or await asyncio.to_thread(_tcp_open, RTSP_HOST, RTSP_PORT))
-    add("ring_mqtt", "ring-mqtt bridge", ring_mqtt_ok,
-        "ring-mqtt is not answering. It shuts down on startup when "
-        "data/ring-mqtt/config.json is missing — check `docker compose logs ring-mqtt`.")
+    add("ring_mqtt", ring_mqtt_ok, Message("preflight.ring_mqtt_down"))
 
     go2rtc_ok = False
     try:
@@ -1578,15 +1611,14 @@ async def setup_preflight():
             go2rtc_ok = (await client.get(f"{GO2RTC_URL}/api/streams")).status_code < 400
     except Exception:
         pass
-    add("go2rtc", "go2rtc streaming", go2rtc_ok,
-        f"No response from {GO2RTC_URL}. Everything else works; live video will not.",
+    add("go2rtc", go2rtc_ok, Message("preflight.go2rtc_down", address=GO2RTC_URL),
         required=False)
 
-    add("config", "Camera config writable", _config_writable(),
-        f"Cannot write to {GO2RTC_CONFIG}. Cameras cannot be added automatically.")
+    add("config", _config_writable(),
+        Message("preflight.config_readonly", path=str(GO2RTC_CONFIG)))
 
-    add("videos", "Recordings folder writable", _writable(VIDEO_PATH),
-        f"Cannot write to {VIDEO_PATH}. Event clips cannot be saved.", required=False)
+    add("videos", _writable(VIDEO_PATH),
+        Message("preflight.videos_readonly", path=str(VIDEO_PATH)), required=False)
 
     return {
         "ok": all(c["ok"] for c in checks if c["required"]),
@@ -1611,10 +1643,15 @@ def camera_config_list() -> list[dict]:
                   | set(go2rtc_streams().values())
                   | set(names) | disabled) - chime_ids
 
+    def named(device_id: str) -> str:
+        return (names.get(device_id)
+                or Message("devices.default_camera", id=device_id[-6:].upper()))
+
     return [
         {
             "device_id":     device_id,
-            "name":          names.get(device_id) or f"Camera {device_id[-6:].upper()}",
+            "name":          named(device_id),
+            "name_message":  payload(named(device_id)),
             "enabled":       device_id not in disabled,
             "battery_level": device_states.get(device_id, {}).get("battery_level"),
             "wifi_signal":   device_states.get(device_id, {}).get("wifi_signal"),
@@ -1645,7 +1682,9 @@ async def setup_discovered():
     chimes = [
         {
             "device_id":     device_id,
-            "name":          f"Chime {device_id[-4:].upper()}",
+            "name":          (name := Message("devices.default_chime",
+                                              id=device_id[-4:].upper())),
+            "name_message":  payload(name),
             "enabled":       True,
             "battery_level": device_states[device_id].get("battery_level"),
             "wifi_signal":   device_states[device_id].get("wifi_signal"),
@@ -1666,10 +1705,12 @@ async def setup_test_notification(req: TestNotificationRequest):
     """Prove the notification URL works before relying on it for a real event."""
     url = (req.notify_url or load_settings().get("notify_url", "")).strip()
     if not url:
-        raise HTTPException(400, "Enter a notification URL first")
+        raise ApiError(400, "errors.no_notify_url")
+    _check_language(req.notify_language)
+    language = req.notify_language or notify_language(load_settings())
     ok, detail = await post_notification(
-        url, "Ring Off", "Test notification — alerts are working.")
-    return {"ok": ok, "detail": detail}
+        url, "Ring Off", translate(language, "push.test_body"))
+    return {"ok": ok, "detail": detail, "detail_message": payload(detail)}
 
 
 @app.post("/api/setup/complete")
@@ -1709,7 +1750,7 @@ def _refresh_token_from(auth: Auth, captured: dict) -> str:
     # Older releases only populate the callback on a later refresh.
     token = getattr(auth, "_token", {}).get("refresh_token")
     if not token:
-        raise HTTPException(502, "Ring returned no refresh token")
+        raise ApiError(502, "errors.no_refresh_token")
     return token
 
 
@@ -1723,9 +1764,8 @@ def _ring_error(e: Exception, rejected: str) -> HTTPException:
         return e
     print(f"Ring sign-in failed: {e!r}")
     if isinstance(e, AuthenticationError):
-        return HTTPException(400, rejected)
-    return HTTPException(502, "Could not complete the Ring sign-in. Check the "
-                              "connection and try again.")
+        return ApiError(400, rejected)
+    return ApiError(502, "errors.ring_unreachable")
 
 
 @app.post("/api/auth/ring")
@@ -1747,7 +1787,7 @@ async def ring_login(req: RingLoginRequest):
         return {"needs_2fa": True, "session_id": sid}
     except Exception as e:
         await _close_quietly(auth)
-        raise _ring_error(e, "Ring rejected the email or password") from None
+        raise _ring_error(e, "errors.ring_rejected_login") from None
 
 
 @app.post("/api/auth/ring/verify")
@@ -1755,7 +1795,7 @@ async def ring_verify(req: RingVerifyRequest):
     prune_pending_auth()
     session = pending_auth.get(req.session_id)
     if not session:
-        raise HTTPException(400, "Invalid or expired session — please log in again")
+        raise ApiError(400, "errors.session_expired")
     auth: Auth = session["auth"]
     try:
         await auth.async_fetch_token(session["email"], session["password"], req.code)
@@ -1769,7 +1809,7 @@ async def ring_verify(req: RingVerifyRequest):
         # The session is deliberately kept: a mistyped code, or a failure while
         # saving the token, should not force the user back through email and
         # password. Abandoned sessions are cleaned up by their TTL.
-        raise _ring_error(e, "Ring rejected the verification code") from None
+        raise _ring_error(e, "errors.ring_rejected_code") from None
 
 # ── Cameras ───────────────────────────────────────────────────────────────────
 
@@ -1795,10 +1835,15 @@ async def get_cameras():
                         if m:
                             device_id = m.group(1)
                             break
+                label = friendly_names.get(device_id) if device_id else None
+                if not label and device_id and name == f"camera_{device_id[-6:]}":
+                    # Added automatically and never named, same as in the wizard.
+                    label = Message("devices.default_camera", id=device_id[-6:].upper())
+                label = label or name.replace("_", " ").title()
                 cameras.append({
                     "id": name,
-                    "name": (friendly_names.get(device_id) if device_id else None)
-                            or name.replace("_", " ").title(),
+                    "name": label,
+                    "name_message": payload(label),
                     "stream": name,
                     "device_id": device_id,
                     "has_snapshot": device_id in snapshots if device_id else False,
@@ -1808,8 +1853,7 @@ async def get_cameras():
         # An empty list here made the dashboard say "No cameras found — is
         # ring-mqtt running?", pointing at the wrong service.
         print(f"go2rtc stream list failed: {e!r}")
-        raise HTTPException(502, "go2rtc is not reachable, so the camera list "
-                                 "could not be loaded") from None
+        raise ApiError(502, "errors.go2rtc_camera_list") from None
 
 # ── Snapshot ──────────────────────────────────────────────────────────────────
 
@@ -1817,7 +1861,7 @@ async def get_cameras():
 async def get_snapshot(device_id: str):
     data = snapshots.get(device_id)
     if not data:
-        raise HTTPException(404, "No snapshot available")
+        raise ApiError(404, "errors.no_snapshot")
     return Response(content=data, media_type="image/jpeg",
                     headers={"Cache-Control": "no-cache"})
 
@@ -1834,6 +1878,11 @@ async def get_devices():
 
 # ── Settings / HA ─────────────────────────────────────────────────────────────
 
+def _check_language(language: str | None) -> None:
+    if language and language not in LANGUAGES:
+        raise ApiError(400, "errors.unknown_language", language=language)
+
+
 @app.get("/api/settings")
 async def get_settings():
     s = load_settings()
@@ -1846,6 +1895,7 @@ async def get_settings():
         "record_duration":  s.get("record_duration", 60),
         "retention_days":   s.get("retention_days", 30),
         "notify_url":                s.get("notify_url", ""),
+        "notify_language":           notify_language(s) if s.get("notify_language") else "",
         "notify_on_motion":          s.get("notify_on_motion", True),
         "notify_on_ding":            s.get("notify_on_ding", True),
         "notify_on_low_battery":     s.get("notify_on_low_battery", True),
@@ -1858,10 +1908,11 @@ async def get_settings():
 
 @app.post("/api/settings")
 async def save_settings_route(req: SettingsRequest):
-    for label, url in (("Home Assistant URL", req.ha_url),
-                       ("Notification URL", req.notify_url)):
+    for field, url in (("errors.field_ha_url", req.ha_url),
+                       ("errors.field_notify_url", req.notify_url)):
         if url.strip() and (error := await outbound_url_error(url)):
-            raise HTTPException(400, f"{label}: {error}")
+            raise ApiError(400, "errors.invalid_url", field=Message(field), reason=error)
+    _check_language(req.notify_language)
     current = load_settings()
     # The stored token is only ever sent to the URL it was entered for. A new
     # URL without a new token would otherwise hand the token to whoever chose
@@ -1887,6 +1938,8 @@ async def save_settings_route(req: SettingsRequest):
         "record_duration":  max(10, min(300, req.record_duration)),
         "retention_days":   max(0, req.retention_days),
         "notify_url":                req.notify_url,
+        "notify_language":           (current.get("notify_language", "")
+                                      if req.notify_language is None else req.notify_language),
         "notify_on_motion":          req.notify_on_motion,
         "notify_on_ding":            req.notify_on_ding,
         "notify_on_low_battery":     req.notify_on_low_battery,
@@ -1914,9 +1967,9 @@ def ha_filter_terms() -> list[str]:
 async def get_ha_entities():
     settings = load_settings()
     if not settings.get("ha_url") or not settings.get("ha_token"):
-        raise HTTPException(400, "Home Assistant not configured")
+        raise ApiError(400, "errors.ha_not_configured")
     if error := await outbound_url_error(settings["ha_url"]):
-        raise HTTPException(400, error)
+        raise ApiError(400, error)
     try:
         async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
             resp = await client.get(
@@ -1924,7 +1977,7 @@ async def get_ha_entities():
                 headers={"Authorization": f"Bearer {settings['ha_token']}"},
             )
             if resp.status_code != 200:
-                raise HTTPException(502, f"Home Assistant answered HTTP {resp.status_code}")
+                raise ApiError(502, "errors.ha_status", status=resp.status_code)
             terms = ha_filter_terms()
             return [
                 e for e in resp.json()
@@ -1937,7 +1990,7 @@ async def get_ha_entities():
         raise
     except Exception as e:
         print(f"Home Assistant request failed: {e}")
-        raise HTTPException(502, "Could not reach Home Assistant") from None
+        raise ApiError(502, "errors.ha_unreachable") from None
 
 # ── Recordings browser ────────────────────────────────────────────────────────
 
@@ -1967,10 +2020,10 @@ def _clip_path(device_id: str, filename: str) -> Path:
     for part in (device_id, filename):
         if (not part or part in (".", "..") or ".." in part
                 or "/" in part or "\\" in part or part.startswith(".")):
-            raise HTTPException(400, "Invalid path")
+            raise ApiError(400, "errors.invalid_path")
     clip_path = VIDEO_PATH / device_id / filename
     if clip_path.suffix != ".mp4" or not clip_path.is_file():
-        raise HTTPException(404, "Clip not found")
+        raise ApiError(404, "errors.clip_not_found")
     return clip_path
 
 
@@ -2061,10 +2114,10 @@ async def _get_device_id(stream_name: str) -> str | None:
 async def stream_mjpeg(stream_name: str):
     device_id = await _get_device_id(stream_name)
     if not device_id or not valid_device_id(device_id):
-        raise HTTPException(404, f"No RTSP source found for stream '{stream_name}'")
+        raise ApiError(404, "errors.no_stream_source", stream=stream_name)
 
     if not _reserve_mjpeg_slot():
-        raise HTTPException(503, "Too many MJPEG streams open — close one and retry")
+        raise ApiError(503, "errors.too_many_streams")
     release = _MjpegSlot()
     src = rtsp_url(device_id)
 
@@ -2156,7 +2209,7 @@ async def proxy_go2rtc(request: Request, path: str):
     # POST /api/streams, which can register exec: sources — and /api/config,
     # which contains the RTSP credentials.
     if not re.fullmatch(r"[A-Za-z0-9_\-]+\.js", path):
-        raise HTTPException(404, "Not found")
+        raise ApiError(404, "errors.not_found")
     url = f"{GO2RTC_URL}/{path}"
     params = dict(request.query_params)
     forward_headers = {
@@ -2176,7 +2229,7 @@ async def proxy_go2rtc(request: Request, path: str):
         return Response(content=resp.content, status_code=resp.status_code, headers=headers)
     except Exception as e:
         print(f"go2rtc proxy request failed: {e!r}")
-        raise HTTPException(502, "go2rtc unreachable") from None
+        raise ApiError(502, "errors.go2rtc_unreachable") from None
 
 # ── go2rtc WebSocket proxy (WebRTC video streams) ─────────────────────────────
 

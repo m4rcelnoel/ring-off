@@ -37,6 +37,10 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: Check translations
+        # Errors fail the job, missing texts only show up as a warning.
+        run: python scripts/check_locales.py
+
       - name: Run tests
         run: pytest
 

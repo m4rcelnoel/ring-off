@@ -1,19 +1,19 @@
 # Aufnahmen & NAS
 
-Der Dienst **recorder** hört über MQTT auf Bewegung und Klingeln und speichert für jedes Ereignis einen Clip mit ffmpeg. Die Webapp listet, spielt und löscht sie im Bereich **Recordings** (am Handy in der unteren Leiste).
+Der Dienst **recorder** hört über MQTT auf Bewegung und Klingeln und speichert für jedes Ereignis einen Clip mit ffmpeg. Die Webapp listet, spielt und löscht sie im Bereich **Aufnahmen** (am Handy in der unteren Leiste).
 
 ## Was aufgenommen wird {#what-gets-recorded}
 
-Einstellbar unter [Settings → Video Recording](/de/configuration/settings#recording):
+Einstellbar unter [Einstellungen → Videoaufnahme](/de/configuration/settings#recording):
 
-- **Record on Motion** und **Record on Doorbell** – jeden Ereignistyp einzeln an- oder abschalten
-- **Record Sound** – ausschalten, um Clips ohne Tonspur zu speichern
-- **Clip Duration** – 10 bis 300 Sekunden, standardmäßig 60
-- **Clip Retention** – Clips, die älter als so viele Tage sind, werden automatisch gelöscht (0 behält sie für immer)
+- **Bei Bewegung aufnehmen** und **Beim Klingeln aufnehmen** – jeden Ereignistyp einzeln an- oder abschalten
+- **Ton aufnehmen** – ausschalten, um Clips ohne Tonspur zu speichern
+- **Cliplänge** – 10 bis 300 Sekunden, standardmäßig 60
+- **Clips behalten** – Clips, die älter als so viele Tage sind, werden automatisch gelöscht (0 behält sie für immer)
 
 Gut zu wissen:
 
-- Clips enthalten **Ton**, wenn die Kamera ihn sendet und **Record Sound** eingeschaltet ist. Tonaufnahmen sind vielerorts eingeschränkt, prüfe deshalb die Rechtslage am Standort der Kamera. Der Schalter gilt für neue Clips; vorhandene behalten ihren Ton.
+- Clips enthalten **Ton**, wenn die Kamera ihn sendet und **Ton aufnehmen** eingeschaltet ist. Tonaufnahmen sind vielerorts eingeschränkt, prüfe deshalb die Rechtslage am Standort der Kamera. Der Schalter gilt für neue Clips; vorhandene behalten ihren Ton.
 - Pro Kamera läuft immer nur eine Aufnahme. Ein Ereignis, das während einer laufenden Aufnahme kommt, wird übersprungen.
 - Ein fehlgeschlagener Versuch wird dreimal wiederholt; das Log zeigt die letzte Fehlerzeile von ffmpeg.
 - Der Recorder hört auf aufzunehmen, wenn auf dem Aufnahme-Volume weniger als **512 MB** frei sind, und schreibt ins Log, wie viel noch übrig ist.
@@ -51,7 +51,7 @@ Ein Beispiel für Home Assistant steht unter [Aufnahmen in Automationen nutzen](
 
 ## Aufnahmen auf dem NAS speichern {#store-recordings-on-a-nas}
 
-Richte **beide** – Recorder und Webapp – auf deine NAS-Freigabe. Der Recorder schreibt die Clips, die Webapp listet, spielt und löscht sie. Ziehst du nur den Recorder um, werden Clips gespeichert, aber der Bereich Recordings bleibt leer.
+Richte **beide** – Recorder und Webapp – auf deine NAS-Freigabe. Der Recorder schreibt die Clips, die Webapp listet, spielt und löscht sie. Ziehst du nur den Recorder um, werden Clips gespeichert, aber der Bereich Aufnahmen bleibt leer.
 
 Trag das in `docker-compose.override.yml` ein, nicht in `docker-compose.yml`, damit Updates weiter funktionieren:
 

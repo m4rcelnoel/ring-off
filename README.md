@@ -40,6 +40,7 @@ Other Ring cameras that work with [ring-mqtt](https://github.com/tsightler/ring-
 - **Ring login in the UI** — OAuth2 with 2FA support, no manual config file editing
 - **Home Assistant panel** — browse Ring-related HA entities directly from the dashboard
 - **NAS-ready** — point the recordings folder at your NAS with a two-line override
+- **Multilingual** — English and German UI and push notifications; a new language is one JSON file ([how to translate](docs/translating.md))
 - **Works on phones** — responsive layout with a bottom navigation bar
 - **Multi-arch Docker images** — runs on x86-64 and Raspberry Pi (arm64)
 
@@ -132,7 +133,7 @@ docker compose up -d
 
 **3. Open the web UI and follow the setup wizard**
 
-Navigate to **http://\<your-server-ip\>:8080**. The wizard walks you through it:
+Navigate to **http://\<your-server-ip\>:8080**. The wizard follows your browser's language (English or German, switchable at the bottom of the page) and walks you through it:
 
 1. **Checks** — confirms the broker, ring-mqtt, go2rtc and the data folders are healthy, and tells you exactly what to fix if one is not
 2. **Ring account** — your email and password, plus a 2FA code if your account uses one
@@ -258,6 +259,7 @@ These are worth knowing if you deviate from the default compose setup:
 | Clip duration | 60 s | How long each clip is (10–300 s) |
 | Clip retention | 30 days | Auto-delete recordings older than N days (0 = keep forever) |
 | Notification URL | — | ntfy.sh topic URL or Gotify `/message?token=TOKEN` URL |
+| Notification language | English | Language of the push notifications |
 | Notify on motion | ✅ | Send push notification on motion events |
 | Notify on ding | ✅ | Send push notification when doorbell rings |
 | Notify on low battery | ✅ | Alert when a device battery drops below the threshold |
@@ -269,6 +271,14 @@ These are worth knowing if you deviate from the default compose setup:
 | Cameras | all on | Rename cameras or switch them off (no events, push or recordings) |
 
 Settings are stored in `data/webapp/settings.json` and take effect immediately — no restart needed.
+
+### Language
+
+The web UI follows the browser's language. Pick another one on the login page, in the setup wizard or at the top of the settings; the choice is stored in that browser only.
+
+Push notifications are sent by the server, so they have their own setting: **Settings → Push Notifications → Notification Language**. It is the same for every recipient. Installs from before 1.6.0 keep sending English until you change it.
+
+English and German are included. To add a language, see [Translating Ring Off](docs/translating.md).
 
 ### Push Notifications
 
@@ -436,8 +446,8 @@ Pre-built multi-platform images (amd64 + arm64) are published to GitHub Containe
 
 | Image | Tags |
 |---|---|
-| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.5`, `1.5.0`, `staging` |
-| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.5`, `1.5.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.6`, `1.6.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.6`, `1.6.0`, `staging` |
 
 `latest` follows `main`, version tags are fixed releases, and `staging` is the pre-release branch. `docker-compose.yml` pulls `latest`; to pin a version, set `image:` for both services in `docker-compose.override.yml`.
 
@@ -629,7 +639,7 @@ Work lands on `staging` first; `main` only ever receives merges from it.
 |---|---|---|
 | `staging` | lint, tests + typecheck, then build | `ghcr.io/…:staging` |
 | `main` | lint, tests + typecheck, then build | `ghcr.io/…:main` and `:latest` |
-| tag `v*` | — | `:1.5.0`, `:1.5` + GitHub release |
+| tag `v*` | — | `:1.6.0`, `:1.6` + GitHub release |
 
 `main` is protected: no direct pushes, and the `Tests` job has to be green before a pull request can be merged. To try a change before it reaches `main`, point the images at `:staging` in `docker-compose.override.yml`:
 
@@ -664,6 +674,10 @@ pip install -r requirements.txt
 `dev.sh` is a thin wrapper around `uvicorn main:app --reload --port 8080`. It exists because the defaults compiled into `main.py` are container paths (`/config`, `/videos`) and Docker network hostnames (`mosquitto`, `go2rtc`) that do not resolve on a dev machine — it points them at the repository's own `config/` and `data/` directories and at the ports `docker-compose.dev.yml` publishes on localhost (the regular stack publishes none of them). Running `uvicorn` directly still works; you will just see `Could not create /config/go2rtc.yaml` and `MQTT connect failed` on startup, and MQTT-driven features (events, device state, camera discovery) will be inert.
 
 Override any variable by exporting it first, e.g. `PORT=8081 ./dev.sh`.
+
+### Translations
+
+Each language is one file in `webapp/locales/`, used by the UI and the backend. Copy `en.json`, translate it and open a pull request against `staging`; [docs/translating.md](docs/translating.md) explains the details. Check your file with `python3 scripts/check_locales.py`.
 
 ### Tests
 
@@ -743,6 +757,7 @@ This project is built on the shoulders of excellent open-source work:
 | [Radix UI](https://www.radix-ui.com) | MIT | Headless UI primitives |
 | [shadcn/ui](https://ui.shadcn.com) | MIT | Component patterns & styling |
 | [lucide-react](https://lucide.dev) | ISC | Icon library |
+| [i18next](https://www.i18next.com), [react-i18next](https://react.i18next.com) | MIT | Translations |
 | [clsx](https://github.com/lukeed/clsx) | MIT | Class name utility |
 | [tailwind-merge](https://github.com/dcastil/tailwind-merge) | MIT | Tailwind class deduplication |
 

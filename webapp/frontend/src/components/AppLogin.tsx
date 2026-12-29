@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Lock, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import LanguageSelect from '@/components/LanguageSelect'
 import { api } from '@/lib/api'
 
 interface Props {
@@ -10,6 +12,7 @@ interface Props {
 }
 
 export default function AppLogin({ onSuccess }: Props) {
+  const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -22,7 +25,7 @@ export default function AppLogin({ onSuccess }: Props) {
       await api.post('/api/app/login', { password })
       onSuccess()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      setError(err instanceof Error ? err.message : t('common.sign_in_failed'))
     } finally {
       setLoading(false)
     }
@@ -38,14 +41,14 @@ export default function AppLogin({ onSuccess }: Props) {
           </div>
           <div className="text-center">
             <h1 className="text-xl font-semibold tracking-tight">Ring Off</h1>
-            <p className="text-sm text-muted-foreground mt-1">Enter your password to continue</p>
+            <p className="text-sm text-muted-foreground mt-1">{t('login.subtitle')}</p>
           </div>
         </div>
 
         {/* Form */}
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('common.password')}</Label>
             <Input
               id="password"
               type="password"
@@ -65,9 +68,11 @@ export default function AppLogin({ onSuccess }: Props) {
 
           <Button className="w-full" type="submit" disabled={loading || !password}>
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {loading ? 'Signing in…' : 'Sign In'}
+            {loading ? t('common.signing_in') : t('common.sign_in')}
           </Button>
         </form>
+
+        <LanguageSelect className="mx-auto w-52" />
       </div>
     </div>
   )

@@ -2,6 +2,10 @@
 
 Open **Settings** with the gear icon in the dashboard. Settings are stored in `data/webapp/settings.json` and take effect immediately — no restart needed.
 
+## Language
+
+Ring Off follows your browser's language. Pick another one here, on the login page or in the setup wizard. The choice applies to this browser only. Is your language missing? You can [add it](/translating).
+
 ## Ring Account
 
 Shows whether ring-mqtt is signed in to Ring. **Run setup again** replays the [setup wizard](/guide/installation#the-setup-wizard) — useful to re-check the services or sign in to a different Ring account.
@@ -27,6 +31,7 @@ See [Recording & NAS](/guides/recording).
 | Setting | Default | Description |
 |---|---|---|
 | Notification URL | — | ntfy.sh topic URL or Gotify `/message?token=TOKEN` URL |
+| Notification Language | English | Language of the push notifications, the same for every recipient. The wizard suggests the language you use it in |
 | Notify on Motion | on | Push on motion events |
 | Notify on Doorbell | on | Push when the doorbell rings |
 | Notify on Low Battery | on | Alert when a battery drops below the threshold |

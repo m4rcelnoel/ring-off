@@ -1,6 +1,6 @@
 # Push-Benachrichtigungen
 
-Ring Off kann Hinweise über **ntfy** oder **Gotify** aufs Handy schicken. Füge die URL unter **Settings → Notification URL** ein und wähle, bei welchen Ereignissen du benachrichtigt werden willst.
+Ring Off kann Hinweise über **ntfy** oder **Gotify** aufs Handy schicken. Füge die URL unter **Einstellungen → Benachrichtigungs-URL** ein und wähle, bei welchen Ereignissen du benachrichtigt werden willst.
 
 ## ntfy {#ntfy}
 
@@ -29,14 +29,18 @@ https://gotify.deinhost.de/message?token=DEIN_APP_TOKEN
 
 | Einstellung | Standard | Wann |
 |---|---|---|
-| Notify on Doorbell | an | jemand klingelt |
-| Notify on Motion | an | Bewegung wird erkannt |
-| Notify on Low Battery | an | ein Akku fällt unter **Low Battery Threshold** (standardmäßig 20 %) |
-| Notify on Connection Lost | an | ein Gerät geht offline |
+| Beim Klingeln benachrichtigen | an | jemand klingelt |
+| Bei Bewegung benachrichtigen | an | Bewegung wird erkannt |
+| Bei schwachem Akku benachrichtigen | an | ein Akku fällt unter den **Schwellwert für den Akku** (standardmäßig 20 %) |
+| Bei Verbindungsverlust benachrichtigen | an | ein Gerät geht offline |
+
+## Sprache {#language}
+
+Die Nachrichten verschickt der Server, und der weiß nicht, welche Sprache dein Handy spricht. Du wählst sie unter **Einstellungen → Sprache der Nachrichten**; alle Empfänger bekommen denselben Text.
 
 ## Testen {#test-it}
 
-Im Schritt **Alerts** des Einrichtungsassistenten gibt es den Knopf **Send a test notification**, der den genauen HTTP-Status meldet. Du erreichst ihn über **Settings → Run setup again**.
+Im Schritt **Hinweise** des Einrichtungsassistenten gibt es den Knopf **Testnachricht senden**, der den genauen HTTP-Status meldet. Du erreichst ihn über **Einstellungen → Einrichtung erneut starten**.
 
 Die Nachricht wird vom **Server** verschickt, nicht von deinem Browser – der Benachrichtigungsdienst muss also von dem Rechner aus erreichbar sein, auf dem Ring Off läuft. `localhost` und die eigenen Dienste von Ring Off werden abgelehnt; für einen Server auf demselben Rechner nimm dessen Adresse im Heimnetz.
 

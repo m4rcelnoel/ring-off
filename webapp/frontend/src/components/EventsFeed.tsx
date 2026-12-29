@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Bell, PersonStanding, Footprints } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { formatRelativeTime } from '@/lib/utils'
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function EventsFeed({ events, cameras }: Props) {
+  const { t } = useTranslation()
   const cameraName = (id: string) =>
     cameras.find(c => c.id === id || c.stream === id || c.device_id === id)?.name ?? id
 
@@ -16,7 +18,7 @@ export default function EventsFeed({ events, cameras }: Props) {
     return (
       <div className="flex flex-col items-center justify-center h-40 text-muted-foreground text-sm gap-2">
         <Bell className="h-8 w-8 opacity-20" />
-        <span>No events yet</span>
+        <span>{t('events.empty')}</span>
       </div>
     )
   }
@@ -45,8 +47,8 @@ export default function EventsFeed({ events, cameras }: Props) {
               <p className="text-sm font-medium truncate">{cameraName(ev.device_id)}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {ev.kind === 'motion'
-                  ? isPerson ? 'Person detected' : 'Motion detected'
-                  : 'Doorbell rang'
+                  ? isPerson ? t('events.person') : t('events.motion')
+                  : t('events.ding')
                 } · {formatRelativeTime(ev.timestamp)}
               </p>
             </div>
@@ -54,7 +56,8 @@ export default function EventsFeed({ events, cameras }: Props) {
               variant={ev.kind === 'motion' ? (isPerson ? 'destructive' : 'warning') : 'success'}
               className="shrink-0"
             >
-              {isPerson ? 'person' : ev.kind}
+              {isPerson ? t('events.badge_person')
+                : ev.kind === 'motion' ? t('events.badge_motion') : t('events.badge_ding')}
             </Badge>
           </div>
         )

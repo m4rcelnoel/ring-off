@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Maximize2, Play, VideoOff, BatteryLow, Wifi } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useVideoRtc } from '@/hooks/useVideoRtc'
@@ -36,6 +37,7 @@ export function VideoPlayer({ streamName, mode: initialMode = 'webrtc' }: {
   streamName: string
   mode?: 'webrtc' | 'mjpeg'
 }) {
+  const { t } = useTranslation()
   const rtcState = useVideoRtc()
   const rtcReady = rtcState === 'ready'
   const [mode, setMode] = useState<'webrtc' | 'mjpeg'>(initialMode)
@@ -108,7 +110,7 @@ export function VideoPlayer({ streamName, mode: initialMode = 'webrtc' }: {
         {status}
         <button
           className="absolute bottom-2 right-2 text-[10px] text-white/50 hover:text-white/80 bg-black/50 rounded px-1.5 py-0.5 transition-colors"
-          title="Switch to MJPEG fallback"
+          title={t('camera.mjpeg_fallback')}
           onClick={() => setMode('mjpeg')}
         >
           MJPEG
@@ -134,6 +136,7 @@ export function VideoPlayer({ streamName, mode: initialMode = 'webrtc' }: {
 }
 
 function StreamStatus({ phase, onRetry }: { phase: StreamPhase; onRetry: () => void }) {
+  const { t } = useTranslation()
   return (
     <div
       role="status"
@@ -142,9 +145,9 @@ function StreamStatus({ phase, onRetry }: { phase: StreamPhase; onRetry: () => v
       {phase === 'failed' ? (
         <>
           <VideoOff className="h-6 w-6 text-white/50" />
-          <p className="text-sm font-medium text-white/80">The camera did not respond.</p>
+          <p className="text-sm font-medium text-white/80">{t('camera.no_response')}</p>
           <Button size="sm" variant="secondary" className="pointer-events-auto h-7 text-xs" onClick={onRetry}>
-            Try again
+            {t('common.try_again')}
           </Button>
         </>
       ) : (
@@ -152,8 +155,8 @@ function StreamStatus({ phase, onRetry }: { phase: StreamPhase; onRetry: () => v
           <Loader2 className="h-6 w-6 animate-spin text-white/60" />
           {phase === 'waking' && (
             <>
-              <p className="text-sm font-medium text-white/80">Waking up the camera…</p>
-              <p className="text-xs text-white/50">Battery cameras can take up to 30 seconds.</p>
+              <p className="text-sm font-medium text-white/80">{t('camera.waking')}</p>
+              <p className="text-xs text-white/50">{t('camera.waking_hint')}</p>
             </>
           )}
         </>
@@ -223,6 +226,7 @@ function WifiIndicator({ signal }: { signal: number }) {
 }
 
 export default function CameraCard({ camera, onExpand, deviceState }: Props) {
+  const { t } = useTranslation()
   const [active, setActive] = useState(false)
   const [snapshotOk, setSnapshotOk] = useState(true)
   const aspect = useAspect(camera.stream)
@@ -250,7 +254,7 @@ export default function CameraCard({ camera, onExpand, deviceState }: Props) {
                 <img
                   src={snapshotUrl}
                   className="absolute inset-0 w-full h-full object-cover opacity-70"
-                  alt="snapshot"
+                  alt={t('camera.snapshot')}
                   onLoad={e => reportAspect(camera.stream,
                     e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
                   onError={() => setSnapshotOk(false)}
@@ -260,14 +264,14 @@ export default function CameraCard({ camera, onExpand, deviceState }: Props) {
                     <Play className="h-5 w-5 translate-x-px" />
                   </div>
                   <span className="text-xs font-medium bg-black/40 rounded px-2 py-0.5">
-                    Click to start stream
+                    {t('camera.start_stream')}
                   </span>
                 </div>
               </>
             ) : (
               <>
                 <VideoOff className="h-10 w-10 opacity-30 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">Click to start stream</span>
+                <span className="text-xs text-muted-foreground">{t('camera.start_stream')}</span>
               </>
             )}
           </button>
@@ -278,6 +282,7 @@ export default function CameraCard({ camera, onExpand, deviceState }: Props) {
           size="icon"
           variant="secondary"
           className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity bg-black/60 hover:bg-black/80 border-0"
+          title={t('camera.expand')}
           onClick={() => onExpand(camera)}
         >
           <Maximize2 className="h-3.5 w-3.5" />
@@ -287,7 +292,7 @@ export default function CameraCard({ camera, onExpand, deviceState }: Props) {
         {active && (
           <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-1">
             <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
-            <span className="text-[10px] font-medium text-white uppercase tracking-wider">Live</span>
+            <span className="text-[10px] font-medium text-white uppercase tracking-wider">{t('common.live')}</span>
           </div>
         )}
       </div>
@@ -311,7 +316,7 @@ export default function CameraCard({ camera, onExpand, deviceState }: Props) {
         {active && (
           <Button size="sm" variant="ghost" className="text-xs h-7 text-muted-foreground"
             onClick={() => setActive(false)}>
-            Stop
+            {t('camera.stop')}
           </Button>
         )}
       </div>

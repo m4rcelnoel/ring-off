@@ -13,6 +13,7 @@ Ring Off is a self-hosted dashboard for Ring doorbells and cameras. It gives you
 - **Device status** — battery level and WiFi signal for cameras, WiFi signal for chimes.
 - **Setup wizard** — Ring sign-in with 2FA in the browser, no config files to edit.
 - **Auto-discovery** — new cameras are added to the stream relay automatically.
+- **Multilingual** — English and German; [anyone can add a language](/translating).
 - **Home Assistant panel**, optional **dashboard password**, **NAS-ready**, **phone-friendly**, images for **x86-64 and arm64**.
 
 ## How the docs are organised

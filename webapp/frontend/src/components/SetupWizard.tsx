@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   Check, X, Loader2, Circle, AlertTriangle, RefreshCw, Video, Bell,
 } from 'lucide-react'
@@ -6,21 +7,24 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { NativeSelect } from '@/components/ui/native-select'
+import LanguageSelect from '@/components/LanguageSelect'
 import RingAuthForm from '@/components/RingAuthForm'
 import CameraEditor from '@/components/CameraEditor'
 import { api } from '@/lib/api'
+import i18n, { LANGUAGES, translateMessage, type ServerMessage } from '@/lib/i18n'
 import type { Discovered, Preflight, PreflightCheck, Settings } from '@/types'
 
 type Step = 'preflight' | 'ring' | 'discovery' | 'cameras' | 'alerts' | 'done'
 
-const STEPS: { key: Step; label: string }[] = [
-  { key: 'preflight', label: 'Checks' },
-  { key: 'ring',      label: 'Ring' },
-  { key: 'discovery', label: 'Devices' },
-  { key: 'cameras',   label: 'Cameras' },
-  { key: 'alerts',    label: 'Alerts' },
-  { key: 'done',      label: 'Finish' },
-]
+const STEPS = [
+  { key: 'preflight', label: 'setup.step_checks' },
+  { key: 'ring',      label: 'setup.step_ring' },
+  { key: 'discovery', label: 'setup.step_devices' },
+  { key: 'cameras',   label: 'setup.step_cameras' },
+  { key: 'alerts',    label: 'setup.step_alerts' },
+  { key: 'done',      label: 'setup.step_finish' },
+] as const satisfies readonly { key: Step; label: string }[]
 
 interface Props {
   onFinished: () => void
@@ -28,6 +32,7 @@ interface Props {
 }
 
 export default function SetupWizard({ onFinished, ringAlreadyAuthenticated }: Props) {
+  const { t } = useTranslation()
   const [step, setStep] = useState<Step>(ringAlreadyAuthenticated ? 'discovery' : 'preflight')
 
   const finish = async (password: string) => {
@@ -52,17 +57,17 @@ export default function SetupWizard({ onFinished, ringAlreadyAuthenticated }: Pr
             <Circle className="h-7 w-7 text-primary" strokeWidth={1.5} />
           </div>
           <div className="text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">Set up Ring Off</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{t('setup.title')}</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              A few steps and your cameras are live. Nothing leaves your network.
+              {t('setup.subtitle')}
             </p>
           </div>
         </div>
 
-        {/* Step indicator */}
-        <ol className="flex items-center justify-center gap-2">
+        {/* Step indicator. Phones only have room for the current step's name. */}
+        <ol className="flex items-center justify-center gap-1 sm:gap-2">
           {STEPS.map((s, i) => (
-            <li key={s.key} className="flex items-center gap-2">
+            <li key={s.key} className="relative flex items-center gap-1 sm:gap-2">
               <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-medium transition-colors ${
                 i < stepIndex ? 'bg-primary/20 text-primary'
                   : i === stepIndex ? 'bg-primary text-primary-foreground'
@@ -70,10 +75,10 @@ export default function SetupWizard({ onFinished, ringAlreadyAuthenticated }: Pr
               }`}>
                 {i < stepIndex ? <Check className="h-3 w-3" /> : i + 1}
               </span>
-              <span className={`text-xs ${i === stepIndex ? 'text-foreground' : 'text-muted-foreground'}`}>
-                {s.label}
+              <span className={`text-xs ${i === stepIndex ? 'text-foreground' : 'sr-only sm:not-sr-only text-muted-foreground'}`}>
+                {t(s.label)}
               </span>
-              {i < STEPS.length - 1 && <span className="w-4 h-px bg-border" />}
+              {i < STEPS.length - 1 && <span className="w-2 sm:w-4 h-px bg-border" />}
             </li>
           ))}
         </ol>
@@ -86,6 +91,8 @@ export default function SetupWizard({ onFinished, ringAlreadyAuthenticated }: Pr
           {step === 'alerts' && <AlertsStep onNext={() => setStep('done')} />}
           {step === 'done' && <DoneStep onFinish={finish} />}
         </div>
+
+        <LanguageSelect className="mx-auto w-52" />
       </div>
     </div>
   )
@@ -94,6 +101,7 @@ export default function SetupWizard({ onFinished, ringAlreadyAuthenticated }: Pr
 // ── Step 1: preflight ─────────────────────────────────────────────────────────
 
 function CheckRow({ check }: { check: PreflightCheck }) {
+  const { t } = useTranslation()
   const failedButOptional = !check.ok && !check.required
   return (
     <div className="rounded-lg border border-border px-4 py-3">
@@ -107,15 +115,16 @@ function CheckRow({ check }: { check: PreflightCheck }) {
             : failedButOptional ? <AlertTriangle className="h-3 w-3" />
             : <X className="h-3 w-3" />}
         </span>
-        <span className="text-sm font-medium flex-1">{check.label}</span>
-        {failedButOptional && <span className="text-[10px] uppercase tracking-wide text-amber-400">optional</span>}
+        <span className="text-sm font-medium flex-1">{translateMessage(check.label_message, check.label)}</span>
+        {failedButOptional && <span className="text-[10px] uppercase tracking-wide text-amber-400">{t('setup.optional')}</span>}
       </div>
-      {check.hint && <p className="text-xs text-muted-foreground mt-2 pl-8 leading-relaxed">{check.hint}</p>}
+      {check.hint && <p className="text-xs text-muted-foreground mt-2 pl-8 leading-relaxed">{translateMessage(check.hint_message, check.hint)}</p>}
     </div>
   )
 }
 
 function PreflightStep({ onNext }: { onNext: () => void }) {
+  const { t } = useTranslation()
   const [result, setResult] = useState<Preflight | null>(null)
   const [checking, setChecking] = useState(false)
 
@@ -130,7 +139,7 @@ function PreflightStep({ onNext }: { onNext: () => void }) {
   if (!result) {
     return (
       <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Checking your stack…
+        <Loader2 className="h-4 w-4 animate-spin" /> {t('setup.checking')}
       </div>
     )
   }
@@ -138,9 +147,9 @@ function PreflightStep({ onNext }: { onNext: () => void }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-medium">Service checks</h2>
+        <h2 className="font-medium">{t('setup.checks_title')}</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          Everything the setup needs. Optional failures will not block you.
+          {t('setup.checks_text')}
         </p>
       </div>
       <div className="space-y-2">
@@ -149,13 +158,13 @@ function PreflightStep({ onNext }: { onNext: () => void }) {
       <div className="flex gap-2">
         <Button variant="outline" onClick={run} disabled={checking} className="flex-1">
           {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          Re-check
+          {t('setup.recheck')}
         </Button>
-        <Button onClick={onNext} disabled={!result.ok} className="flex-1">Continue</Button>
+        <Button onClick={onNext} disabled={!result.ok} className="flex-1">{t('common.continue')}</Button>
       </div>
       {!result.ok && (
         <p className="text-xs text-muted-foreground text-center">
-          Fix the failures above, then re-check. Setup cannot continue without them.
+          {t('setup.checks_failed')}
         </p>
       )}
     </div>
@@ -165,12 +174,13 @@ function PreflightStep({ onNext }: { onNext: () => void }) {
 // ── Step 2: Ring account ──────────────────────────────────────────────────────
 
 function RingStep({ onNext }: { onNext: () => void }) {
+  const { t } = useTranslation()
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-medium">Sign in to Ring</h2>
+        <h2 className="font-medium">{t('setup.ring_title')}</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          This stores a token so ring-mqtt can talk to your devices. No subscription needed.
+          {t('setup.ring_text')}
         </p>
       </div>
       <RingAuthForm onSuccess={onNext} />
@@ -181,6 +191,7 @@ function RingStep({ onNext }: { onNext: () => void }) {
 // ── Step 3: discovery ─────────────────────────────────────────────────────────
 
 function DiscoveryStep({ onNext }: { onNext: () => void }) {
+  const { t } = useTranslation()
   const [found, setFound] = useState<Discovered | null>(null)
   const [waited, setWaited] = useState(0)
 
@@ -204,23 +215,22 @@ function DiscoveryStep({ onNext }: { onNext: () => void }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-medium">Finding your devices</h2>
+        <h2 className="font-medium">{t('setup.devices_title')}</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          ring-mqtt is connecting to Ring and announcing devices over MQTT.
+          {t('setup.devices_text')}
         </p>
       </div>
 
       {nothingYet ? (
         <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Waiting for the first device…</p>
+          <p className="text-sm text-muted-foreground">{t('setup.devices_waiting')}</p>
           <p className="text-xs text-muted-foreground/70 max-w-xs leading-relaxed">
-            ring-mqtt restarts with the new token, then announces your devices. This usually takes under a minute.
+            {t('setup.devices_waiting_hint')}
           </p>
           {waited >= 90 && (
             <p className="text-xs text-amber-400 max-w-xs leading-relaxed">
-              Still nothing after a minute. Check <code>docker compose logs ring-mqtt</code> —
-              an expired or rejected token is the usual cause.
+              <Trans i18nKey="setup.devices_slow" components={{ code: <code /> }} />
             </p>
           )}
         </div>
@@ -229,7 +239,7 @@ function DiscoveryStep({ onNext }: { onNext: () => void }) {
           {cameras.map(d => (
             <div key={d.device_id} className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
               <Video className="h-4 w-4 text-primary shrink-0" />
-              <span className="text-sm font-medium flex-1">{d.name}</span>
+              <span className="text-sm font-medium flex-1">{translateMessage(d.name_message, d.name)}</span>
               {d.battery_level != null && (
                 <span className="text-xs text-muted-foreground">{d.battery_level}%</span>
               )}
@@ -238,18 +248,21 @@ function DiscoveryStep({ onNext }: { onNext: () => void }) {
           {chimes.map(d => (
             <div key={d.device_id} className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
               <Bell className="h-4 w-4 text-muted-foreground shrink-0" />
-              <span className="text-sm font-medium flex-1">{d.name}</span>
+              <span className="text-sm font-medium flex-1">{translateMessage(d.name_message, d.name)}</span>
             </div>
           ))}
           <p className="text-xs text-muted-foreground pt-1">
-            {cameras.length} camera{cameras.length !== 1 ? 's' : ''}
-            {chimes.length > 0 && `, ${chimes.length} chime${chimes.length !== 1 ? 's' : ''}`} found.
-            Cameras are added to go2rtc automatically.
+            {t('setup.devices_found', {
+              devices: [
+                t('setup.camera_count', { count: cameras.length }),
+                ...(chimes.length > 0 ? [t('setup.chime_count', { count: chimes.length })] : []),
+              ].join(', '),
+            })}
           </p>
         </div>
       )}
 
-      <Button onClick={onNext} className="w-full" disabled={nothingYet}>Continue</Button>
+      <Button onClick={onNext} className="w-full" disabled={nothingYet}>{t('common.continue')}</Button>
     </div>
   )
 }
@@ -257,13 +270,13 @@ function DiscoveryStep({ onNext }: { onNext: () => void }) {
 // ── Step 4: name the cameras ──────────────────────────────────────────────────
 
 function CameraStep({ onNext }: { onNext: () => void }) {
+  const { t } = useTranslation()
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-medium">Name your cameras</h2>
+        <h2 className="font-medium">{t('setup.cameras_title')}</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          Give each one a name you will recognise. Switch off any you do not want on the dashboard.
-          You can change all of this later in Settings.
+          {t('setup.cameras_text')}
         </p>
       </div>
       <CameraEditor onSaved={onNext} />
@@ -273,13 +286,21 @@ function CameraStep({ onNext }: { onNext: () => void }) {
 
 // ── Step 5: recording and alerts ──────────────────────────────────────────────
 
+interface TestResult { ok: boolean; detail: string; detail_message?: ServerMessage | null }
+
 function AlertsStep({ onNext }: { onNext: () => void }) {
+  const { t } = useTranslation()
   const [settings, setSettings] = useState<Settings | null>(null)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
-  const [testResult, setTestResult] = useState<{ ok: boolean; detail: string } | null>(null)
+  const [testResult, setTestResult] = useState<TestResult | null>(null)
 
-  useEffect(() => { api.get<Settings>('/api/settings').then(setSettings) }, [])
+  useEffect(() => {
+    api.get<Settings>('/api/settings').then(s =>
+      // Push texts start out in the language the wizard is read in, until the
+      // user has picked one.
+      setSettings({ ...s, notify_language: s.notify_language || i18n.language }))
+  }, [])
 
   const patch = (change: Partial<Settings>) =>
     setSettings(s => (s ? { ...s, ...change } : s))
@@ -287,10 +308,13 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
   async function test() {
     setTesting(true); setTestResult(null)
     try {
-      setTestResult(await api.post<{ ok: boolean; detail: string }>(
-        '/api/setup/test-notification', { notify_url: settings?.notify_url ?? '' }))
+      setTestResult(await api.post<TestResult>(
+        '/api/setup/test-notification', {
+          notify_url: settings?.notify_url ?? '',
+          notify_language: settings?.notify_language,
+        }))
     } catch (e) {
-      setTestResult({ ok: false, detail: e instanceof Error ? e.message : 'Failed' })
+      setTestResult({ ok: false, detail: e instanceof Error ? e.message : t('setup.test_failed') })
     } finally {
       setTesting(false)
     }
@@ -308,6 +332,7 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
         record_duration: settings.record_duration,
         retention_days: settings.retention_days,
         notify_url: settings.notify_url,
+        notify_language: settings.notify_language,
         notify_on_motion: settings.notify_on_motion,
         notify_on_ding: settings.notify_on_ding,
         notify_on_low_battery: settings.notify_on_low_battery,
@@ -323,7 +348,7 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
   if (!settings) {
     return (
       <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> {t('common.loading')}
       </div>
     )
   }
@@ -331,48 +356,48 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-medium">Recording and alerts</h2>
+        <h2 className="font-medium">{t('setup.alerts_title')}</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          All optional, and all changeable later in Settings.
+          {t('setup.alerts_text')}
         </p>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
           <div>
-            <p className="text-sm font-medium">Record on motion</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Save a clip when motion is detected</p>
+            <p className="text-sm font-medium">{t('settings.record_motion')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('settings.record_motion_hint')}</p>
           </div>
-          <Switch checked={settings.record_motion}
+          <Switch aria-label={t('settings.record_motion')} checked={settings.record_motion}
             onCheckedChange={v => patch({ record_motion: v })} />
         </div>
         <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
           <div>
-            <p className="text-sm font-medium">Record on doorbell</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Save a clip when the doorbell is pressed</p>
+            <p className="text-sm font-medium">{t('settings.record_ding')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('settings.record_ding_hint')}</p>
           </div>
-          <Switch checked={settings.record_ding}
+          <Switch aria-label={t('settings.record_ding')} checked={settings.record_ding}
             onCheckedChange={v => patch({ record_ding: v })} />
         </div>
         <div className="flex items-center justify-between gap-4 rounded-lg border border-border px-4 py-3">
           <div>
-            <p className="text-sm font-medium">Record sound</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Recording audio may be restricted where you live — check your local laws</p>
+            <p className="text-sm font-medium">{t('settings.record_sound')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('setup.record_sound_hint')}</p>
           </div>
-          <Switch aria-label="Record sound" checked={settings.record_audio}
+          <Switch aria-label={t('settings.record_sound')} checked={settings.record_audio}
             onCheckedChange={v => patch({ record_audio: v })} />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="w-duration" className="text-xs">Clip length (s)</Label>
+          <Label htmlFor="w-duration" className="text-xs">{t('setup.clip_length')}</Label>
           <Input id="w-duration" type="number" min={10} max={300} className="h-8"
             value={settings.record_duration}
             onChange={e => patch({ record_duration: parseInt(e.target.value) || 60 })} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="w-retention" className="text-xs">Keep for (days)</Label>
+          <Label htmlFor="w-retention" className="text-xs">{t('setup.keep_for')}</Label>
           <Input id="w-retention" type="number" min={0} className="h-8"
             value={settings.retention_days}
             onChange={e => patch({ retention_days: parseInt(e.target.value) || 0 })} />
@@ -380,30 +405,38 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="w-notify" className="text-xs">Notification URL (optional)</Label>
+        <Label htmlFor="w-notify" className="text-xs">{t('setup.notify_url')}</Label>
         <Input id="w-notify" type="url" placeholder="https://ntfy.sh/your-topic" className="h-8"
           value={settings.notify_url}
           onChange={e => { patch({ notify_url: e.target.value }); setTestResult(null) }} />
         <p className="text-[10px] text-muted-foreground">
-          ntfy.sh or Gotify. Push alerts for motion, doorbell, low battery and devices going offline.
+          {t('setup.notify_hint')}
         </p>
+        <div className="space-y-1.5 py-1.5">
+          <Label htmlFor="w-notify-language" className="text-xs">{t('settings.notify_language')}</Label>
+          <NativeSelect id="w-notify-language" className="h-8" value={settings.notify_language}
+            onChange={e => { patch({ notify_language: e.target.value }); setTestResult(null) }}>
+            {LANGUAGES.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
+          </NativeSelect>
+        </div>
         <Button type="button" variant="outline" size="sm" className="w-full"
           disabled={testing || !settings.notify_url} onClick={test}>
           {testing && <Loader2 className="h-4 w-4 animate-spin" />}
-          Send a test notification
+          {t('setup.test_notification')}
         </Button>
         {testResult && (
           <p className={`text-xs rounded-md px-3 py-2 ${
             testResult.ok ? 'text-emerald-400 bg-emerald-500/10' : 'text-destructive bg-destructive/10'
           }`}>
-            {testResult.ok ? 'Sent — check your device.' : testResult.detail}
+            {testResult.ok ? t('setup.test_sent')
+              : translateMessage(testResult.detail_message, testResult.detail)}
           </p>
         )}
       </div>
 
       <Button onClick={save} disabled={saving} className="w-full">
         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-        Continue
+        {t('common.continue')}
       </Button>
     </div>
   )
@@ -412,6 +445,7 @@ function AlertsStep({ onNext }: { onNext: () => void }) {
 // ── Step 6: password and finish ───────────────────────────────────────────────
 
 function DoneStep({ onFinish }: { onFinish: (password: string) => Promise<void> }) {
+  const { t } = useTranslation()
   const [password, setPassword] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -421,7 +455,7 @@ function DoneStep({ onFinish }: { onFinish: (password: string) => Promise<void> 
     try {
       await onFinish(password)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not finish setup')
+      setError(e instanceof Error ? e.message : t('setup.finish_failed'))
       setSaving(false)
     }
   }
@@ -434,16 +468,15 @@ function DoneStep({ onFinish }: { onFinish: (password: string) => Promise<void> 
         </span>
       </div>
       <div className="text-center">
-        <h2 className="font-medium">Almost there</h2>
+        <h2 className="font-medium">{t('setup.finish_title')}</h2>
         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-          Protect the dashboard with a password. Anyone who can reach this server
-          can otherwise watch your cameras and recordings.
+          {t('setup.finish_text')}
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="w-password" className="text-xs">Dashboard password (optional)</Label>
-        <Input id="w-password" type="password" placeholder="Leave blank to skip" className="h-8"
+        <Label htmlFor="w-password" className="text-xs">{t('setup.finish_password')}</Label>
+        <Input id="w-password" type="password" placeholder={t('setup.finish_password_placeholder')} className="h-8"
           value={password} onChange={e => setPassword(e.target.value)} />
       </div>
 
@@ -451,7 +484,7 @@ function DoneStep({ onFinish }: { onFinish: (password: string) => Promise<void> 
 
       <Button className="w-full" disabled={saving} onClick={done}>
         {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-        {password ? 'Set password and open the dashboard' : 'Open the dashboard'}
+        {password ? t('setup.finish_with_password') : t('setup.finish_without_password')}
       </Button>
     </div>
   )
