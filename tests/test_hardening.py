@@ -411,7 +411,7 @@ def _no_running_loop() -> bool:
 def test_saving_the_camera_selection_runs_in_a_worker_thread(app, monkeypatch):
     seen = []
     monkeypatch.setattr(app, "apply_camera_selection",
-                        lambda sel: seen.append(_no_running_loop()) or {"enabled": 0, "disabled": 0})
+                        lambda *sel: seen.append(_no_running_loop()) or {"enabled": 0, "disabled": 0})
     r = client(app).post("/api/cameras/config", json={"cameras": []})
     assert r.status_code == 200
     assert seen == [True]

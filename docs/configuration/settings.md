@@ -14,6 +14,8 @@ Shows whether ring-mqtt is signed in to Ring. **Run setup again** replays the [s
 
 Rename cameras or switch them off. All cameras are on by default. A camera you switch off is off everywhere: it disappears from the dashboard, and its motion and doorbell events are no longer logged, pushed or recorded. Push notifications use the names you give here.
 
+**Show other go2rtc cameras** is for a go2rtc that also serves cameras from other brands. It is on by default, so the dashboard shows every stream in go2rtc. Switch it off and save to see Ring cameras only, including when you add more streams to go2rtc later. This only affects the dashboard; your go2rtc configuration stays as it is.
+
 ## Video Recording {#recording}
 
 | Setting | Default | Description |

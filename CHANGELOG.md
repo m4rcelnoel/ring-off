@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Hide cameras that are not from Ring** — a switch under Settings → Cameras, for a go2rtc that also serves other brands. It is on by default, so nothing changes until you switch it off ([#29](https://github.com/m4rcelnoel/ring-off/issues/29)).
+
 ### Changed
 - go2rtc 1.11.0 (was 1.9.15), with a rewritten browser player and several fixes for Safari ([#28](https://github.com/m4rcelnoel/ring-off/issues/28)). Run `git pull` before `docker compose pull` to get it, and reload open Ring Off tabs afterwards.
 - Updated FastAPI, Starlette and the UI components.
+
+### Fixed
+- A camera of another brand whose stream address ends in `_live` was listed as a Ring camera in the settings, and saving the list added a dead stream for it to go2rtc.
 
 ## [1.6.0] - 2026-12-29
 

@@ -63,6 +63,8 @@
     "name_placeholder": "Haustür",
     "battery": "Akku {level} %",
     "enabled": "{camera} anzeigen",
+    "show_others": "Andere go2rtc-Kameras anzeigen",
+    "show_others_hint": "Für Kameras, die du selbst in go2rtc eingetragen hast, zum Beispiel von Tapo. Ausgeschaltet zeigt das Dashboard nur Ring-Kameras. In go2rtc ändert sich nichts.",
     "save_one": "{count} Kamera speichern",
     "save_other": "{count} Kameras speichern"
   },

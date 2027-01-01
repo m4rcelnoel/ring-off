@@ -63,6 +63,8 @@
     "name_placeholder": "Front door",
     "battery": "{level}% battery",
     "enabled": "Show {camera}",
+    "show_others": "Show other go2rtc cameras",
+    "show_others_hint": "For cameras you added to go2rtc yourself, such as Tapo. Switched off, the dashboard shows Ring cameras only. Nothing changes in go2rtc.",
     "save_one": "Save {count} camera",
     "save_other": "Save {count} cameras"
   },

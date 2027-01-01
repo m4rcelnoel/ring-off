@@ -270,6 +270,7 @@ These are worth knowing if you deviate from the default compose setup:
 | Home Assistant URL / token | — | Enables the HA panel |
 | HA entity filter | `ring, doorbell` | Comma-separated terms matched against entity IDs and friendly names |
 | Cameras | all on | Rename cameras or switch them off (no events, push or recordings) |
+| Show other go2rtc cameras | ✅ | Off: the dashboard shows Ring cameras only, for a go2rtc shared with other brands |
 
 Settings are stored in `data/webapp/settings.json` and take effect immediately — no restart needed.
 
