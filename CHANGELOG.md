@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- After a restart or update, chimes were missing from the dashboard for up to five minutes, and so were battery level and WiFi signal. Ring Off now remembers them. A device that has not been reported for a week is dropped.
+- The firmware status of chimes was always in English ("Up to Date"). It now follows the chosen language.
+
 ## [1.7.0] - 2027-01-01
 
 ### Upgrading

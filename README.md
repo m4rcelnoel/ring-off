@@ -87,7 +87,7 @@ Other Ring cameras that work with [ring-mqtt](https://github.com/tsightler/ring-
 Persistent data
   data/                 gitignored
   ├── ring-mqtt/        config.json (RTSP credentials), ring-state.json (Ring token)
-  ├── webapp/           settings.json, events.json, snapshots/
+  ├── webapp/           settings.json, events.json, devices.json, snapshots/
   ├── videos/           recorded MP4 clips (or a NAS, see NAS Recording)
   └── mosquitto/        broker persistence
   config/go2rtc.yaml    camera streams, maintained by the webapp (gitignored)
@@ -248,6 +248,7 @@ These are worth knowing if you deviate from the default compose setup:
 | `VIDEO_PATH` | `/videos` | Recordings folder inside the webapp and recorder containers |
 | `STREAM_WAKE_TIMEOUT` | `60` | Seconds to wait for a camera to start streaming — for the live view, the MJPEG fallback and recordings. Battery doorbells can need over 20 s |
 | `EVENTS_FILE` | alongside settings | Persisted event feed |
+| `DEVICES_FILE` | alongside settings | Last known battery, WiFi and chimes |
 | `SNAPSHOT_DIR` | alongside settings | Persisted camera thumbnails |
 
 ### Settings (web UI → Settings gear)

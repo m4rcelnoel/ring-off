@@ -54,6 +54,7 @@
     "mjpeg_fallback": "Switch to MJPEG fallback"
   },
   "devices": {
+    "firmware_current": "Up to date",
     "default_camera": "Camera {id}",
     "default_chime": "Chime {id}"
   },

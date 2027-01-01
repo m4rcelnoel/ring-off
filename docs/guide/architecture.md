@@ -52,7 +52,7 @@ Ring Off is a small stack of containers. Only the web UI and the WebRTC media po
 ```
 data/                 gitignored
 ├── ring-mqtt/        config.json (RTSP credentials), ring-state.json (Ring token)
-├── webapp/           settings.json, events.json, snapshots/
+├── webapp/           settings.json, events.json, devices.json, snapshots/
 ├── videos/           recorded MP4 clips (or a NAS, see Recording & NAS)
 └── mosquitto/        broker persistence
 config/go2rtc.yaml    camera streams, maintained by the webapp (gitignored)

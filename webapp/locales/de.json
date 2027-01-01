@@ -54,6 +54,7 @@
     "mjpeg_fallback": "Auf MJPEG umschalten"
   },
   "devices": {
+    "firmware_current": "Aktuell",
     "default_camera": "Kamera {id}",
     "default_chime": "Gong {id}"
   },

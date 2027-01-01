@@ -134,6 +134,7 @@ events: list[dict]         = []
 pending_auth: dict         = {}   # session_id → {auth, email, password}
 ws_clients: set[WebSocket] = set()
 device_states: dict        = {}   # device_id → device info
+_device_seen: dict[str, float] = {}  # device_id → last report (unix seconds)
 snapshots: dict[str, bytes]= {}   # device_id → latest JPEG bytes
 motion_attrs: dict         = {}   # device_id → latest motion/attributes payload
 app_sessions: dict[str, float] = {}  # session token → expiry (unix seconds)
@@ -250,8 +251,15 @@ def save_settings(data: dict) -> None:
 
 EVENTS_FILE    = Path(os.getenv("EVENTS_FILE", str(SETTINGS_FILE.parent / "events.json")))
 SNAPSHOT_DIR   = Path(os.getenv("SNAPSHOT_DIR", str(SETTINGS_FILE.parent / "snapshots")))
+DEVICES_FILE   = Path(os.getenv("DEVICES_FILE", str(SETTINGS_FILE.parent / "devices.json")))
 MAX_EVENTS     = 200
+# A device not reported for this long is not restored: it was probably removed
+# from the Ring account. If it still exists, its next report brings it back.
+DEVICE_MAX_AGE = 7 * 24 * 3600
+# Unchanged reports arrive every few minutes; no need to write each one to disk.
+DEVICE_SAVE_INTERVAL = 3600
 _snapshot_lock = threading.Lock()
+_devices_lock  = threading.Lock()
 
 
 def load_events() -> None:
@@ -297,9 +305,47 @@ def save_snapshot(device_id: str, payload: bytes) -> None:
             print(f"Could not persist snapshot for {device_id}: {e}")
 
 
+def load_devices() -> None:
+    """Restore battery, WiFi and chimes from before the restart.
+
+    ring-mqtt repeats them only every five minutes and the broker does not
+    retain them, so until then the dashboard had no chimes at all.
+    """
+    try:
+        stored = json.loads(DEVICES_FILE.read_text())
+        entries = [(device_id, entry["state"], float(entry["seen"]))
+                   for device_id, entry in stored.items()]
+    except Exception:
+        return
+    settings = load_settings()
+    now = time.time()
+    for device_id, state, seen in entries:
+        if (now - seen > DEVICE_MAX_AGE or not isinstance(state, dict)
+                or state.get("type") not in ("camera", "chime")
+                or camera_disabled(device_id, settings)):
+            continue
+        device_states[device_id] = state
+        _device_seen[device_id] = seen
+    if device_states:
+        print(f"Restored {len(device_states)} devices")
+
+
+def save_devices() -> None:
+    with _devices_lock:
+        try:
+            _atomic_write(DEVICES_FILE, json.dumps({
+                device_id: {"seen": _device_seen.get(device_id, 0), "state": state}
+                for device_id, state in list(device_states.items())
+            }))
+        except Exception as e:
+            print(f"Could not persist devices: {e}")
+
+
 def forget_device(device_id: str) -> None:
     """Drop every trace of a device the user has switched off."""
-    device_states.pop(device_id, None)
+    _device_seen.pop(device_id, None)
+    if device_states.pop(device_id, None) is not None:
+        save_devices()
     motion_attrs.pop(device_id, None)
     snapshots.pop(device_id, None)
     _device_availability.pop(device_id, None)
@@ -350,6 +396,11 @@ def save_ring_token(refresh_token: str) -> None:
     # Atomic: ring-mqtt (root) may have created the file, and the webapp runs
     # unprivileged; replacing it only needs write access to the directory.
     _atomic_write(RING_MQTT_STATE, json.dumps(state))
+    # It may be a different account. ring-mqtt reports what belongs to this one
+    # as soon as it restarts with the token.
+    device_states.clear()
+    _device_seen.clear()
+    save_devices()
 
 
 def restart_ring_mqtt() -> None:
@@ -1008,6 +1059,7 @@ def setup_mqtt() -> mqtt.Client:
 
                 try:
                     data = json.loads(payload)
+                    before = dict(device_states.get(device_id, {}))
                     state = device_states.setdefault(device_id, {
                         "id": device_id, "type": device_type, "location_id": location_id,
                     })
@@ -1018,6 +1070,11 @@ def setup_mqtt() -> mqtt.Client:
                         "wifi_network":  data.get("wirelessNetwork"),
                         "wifi_signal":   data.get("wirelessSignal"),
                     })
+                    now = time.time()
+                    if (state != before
+                            or now - _device_seen.get(device_id, 0) > DEVICE_SAVE_INTERVAL):
+                        _device_seen[device_id] = now
+                        save_devices()
                     schedule(broadcast({"type": "device_state",
                                         "device_id": device_id, "data": state}))
 
@@ -1160,6 +1217,7 @@ async def lifespan(app: FastAPI):
     adopt_existing_install()
     load_events()
     load_snapshots()
+    load_devices()
     app.state.mqtt = setup_mqtt()
     pruner = asyncio.create_task(prune_pending_auth_forever())
     yield

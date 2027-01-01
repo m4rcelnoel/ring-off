@@ -48,6 +48,7 @@ def test_every_english_text_is_used():
 def test_every_key_the_backend_uses_exists():
     code = (ROOT / "webapp" / "main.py").read_text()
     used = set(re.findall(r'"((?:errors|push|preflight|devices)\.\w+)"', code))
+    used.discard("devices.json")   # a file name, not a text
     used |= {f"preflight.{k}" for k in re.findall(r'\badd\("(\w+)"', code)}
     assert len(used) > 40
     assert used - set(i18n.LANGUAGES["en"]) == set()
