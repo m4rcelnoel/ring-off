@@ -5,14 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.7.0] - 2027-01-01
+
+### Upgrading
+
+- **Run `git pull` before `docker compose pull`.** The compose file moves go2rtc to 1.11.0.
+- **Reload open Ring Off tabs afterwards**, so the browser loads the new player.
 
 ### Added
 - **Hide cameras that are not from Ring** — a switch under Settings → Cameras, for a go2rtc that also serves other brands. It is on by default, so nothing changes until you switch it off ([#29](https://github.com/m4rcelnoel/ring-off/issues/29)).
 
 ### Changed
-- go2rtc 1.11.0 (was 1.9.15), with a rewritten browser player and several fixes for Safari ([#28](https://github.com/m4rcelnoel/ring-off/issues/28)). Run `git pull` before `docker compose pull` to get it, and reload open Ring Off tabs afterwards.
+- go2rtc 1.11.0 (was 1.9.15), with a rewritten browser player and several fixes for Safari ([#28](https://github.com/m4rcelnoel/ring-off/issues/28)).
 - Updated FastAPI, Starlette and the UI components.
+- The Ring Indoor Cam (2nd Gen) is listed as working.
 
 ### Fixed
 - A camera of another brand whose stream address ends in `_live` was listed as a Ring camera in the settings, and saving the list added a dead stream for it to go2rtc.
