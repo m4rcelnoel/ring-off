@@ -36,6 +36,7 @@ Ring Off ist ein selbst gehostetes Dashboard für Ring-Türklingeln und -Kameras
 |---|---|
 | Ring Video Doorbell 3 | ✅ getestet |
 | Ring Video Doorbell (2nd Gen) | ✅ läuft laut Nutzer |
+| Ring Indoor Cam (2nd Gen) | ✅ läuft laut Nutzer |
 
 Andere Ring-Kameras, die mit [ring-mqtt](https://github.com/tsightler/ring-mqtt) funktionieren, sollten ebenfalls laufen – Akku-Kameras, kabelgebundene Klingeln, Innen- und Außenkameras. Wenn du ein weiteres Modell getestet hast, freue ich mich über einen [Pull Request](https://github.com/m4rcelnoel/ring-off/pulls).
 

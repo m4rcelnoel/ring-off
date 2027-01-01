@@ -14,6 +14,8 @@ Zeigt, ob ring-mqtt bei Ring angemeldet ist. **Einrichtung erneut starten** star
 
 Kameras umbenennen oder ausschalten. Standardmäßig sind alle eingeschaltet. Eine ausgeschaltete Kamera ist überall aus: Sie verschwindet aus dem Dashboard, und ihre Bewegungs- und Klingel-Events werden nicht mehr gespeichert, gemeldet oder aufgenommen. Push-Benachrichtigungen nennen die Namen, die du hier vergibst.
 
+**Andere go2rtc-Kameras anzeigen** ist für ein go2rtc gedacht, über das auch Kameras anderer Hersteller laufen. Standardmäßig ist der Schalter an, und das Dashboard zeigt alle Streams aus go2rtc. Schalte ihn aus und speichere, um nur Ring-Kameras zu sehen – auch dann, wenn du später weitere Streams in go2rtc einträgst. Das betrifft nur das Dashboard, deine go2rtc-Konfiguration bleibt unverändert.
+
 ## Videoaufnahme {#recording}
 
 | Einstellung | Standard | Bedeutung |

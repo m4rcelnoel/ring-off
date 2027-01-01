@@ -8,7 +8,7 @@ Work lands on `staging` first; `main` only ever receives merges from it.
 |---|---|---|
 | `staging` | lint, tests + typecheck, then build | `ghcr.io/…:staging` |
 | `main` | lint, tests + typecheck, then build | `ghcr.io/…:main` and `:latest` |
-| tag `v*` | — | `:1.6.0`, `:1.6` + GitHub release |
+| tag `v*` | — | `:1.7.0`, `:1.7` + GitHub release |
 
 `main` is protected: no direct pushes, and the `Tests` job has to pass before a pull request can be merged. To try a change before it reaches `main`, point the images at `:staging` in `docker-compose.override.yml`:
 

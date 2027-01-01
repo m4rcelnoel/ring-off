@@ -64,6 +64,8 @@ export interface Settings {
   low_battery_threshold: number
   notify_on_connection_lost: boolean
   ha_entity_filter: string
+  /** go2rtc streams that are not from Ring. Saved with the camera list. */
+  show_other_cameras: boolean
   app_password_set: boolean
 }
 

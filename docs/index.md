@@ -36,6 +36,7 @@ Ring Off is a self-hosted dashboard for Ring doorbells and cameras. It gives you
 |---|---|
 | Ring Video Doorbell 3 | ✅ Tested |
 | Ring Video Doorbell (2nd Gen) | ✅ Reported working |
+| Ring Indoor Cam (2nd Gen) | ✅ Reported working |
 
 Other Ring cameras that work with [ring-mqtt](https://github.com/tsightler/ring-mqtt) should work too — battery cameras, wired doorbells, indoor and outdoor cameras. If you've tested another model, please [open a pull request](https://github.com/m4rcelnoel/ring-off/pulls).
 

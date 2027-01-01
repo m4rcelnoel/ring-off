@@ -18,6 +18,7 @@ Self-hosted Ring doorbell management: live camera streams, motion & doorbell eve
 |---|---|
 | Ring Video Doorbell 3 | ✅ Tested |
 | Ring Video Doorbell (2nd Gen) | ✅ Reported working by a user |
+| Ring Indoor Cam (2nd Gen) | ✅ Reported working by a user |
 
 Other Ring cameras that work with [ring-mqtt](https://github.com/tsightler/ring-mqtt) should work too — battery cameras, wired doorbells, and indoor/outdoor cameras. If you've tested another model, feel free to open a PR.
 
@@ -269,6 +270,7 @@ These are worth knowing if you deviate from the default compose setup:
 | Home Assistant URL / token | — | Enables the HA panel |
 | HA entity filter | `ring, doorbell` | Comma-separated terms matched against entity IDs and friendly names |
 | Cameras | all on | Rename cameras or switch them off (no events, push or recordings) |
+| Show other go2rtc cameras | ✅ | Off: the dashboard shows Ring cameras only, for a go2rtc shared with other brands |
 
 Settings are stored in `data/webapp/settings.json` and take effect immediately — no restart needed.
 
@@ -446,8 +448,8 @@ Pre-built multi-platform images (amd64 + arm64) are published to GitHub Containe
 
 | Image | Tags |
 |---|---|
-| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.6`, `1.6.0`, `staging` |
-| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.6`, `1.6.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-webapp` | `latest`, `1.7`, `1.7.0`, `staging` |
+| `ghcr.io/m4rcelnoel/ring-off-recorder` | `latest`, `1.7`, `1.7.0`, `staging` |
 
 `latest` follows `main`, version tags are fixed releases, and `staging` is the pre-release branch. `docker-compose.yml` pulls `latest`; to pin a version, set `image:` for both services in `docker-compose.override.yml`.
 
@@ -639,7 +641,7 @@ Work lands on `staging` first; `main` only ever receives merges from it.
 |---|---|---|
 | `staging` | lint, tests + typecheck, then build | `ghcr.io/…:staging` |
 | `main` | lint, tests + typecheck, then build | `ghcr.io/…:main` and `:latest` |
-| tag `v*` | — | `:1.6.0`, `:1.6` + GitHub release |
+| tag `v*` | — | `:1.7.0`, `:1.7` + GitHub release |
 
 `main` is protected: no direct pushes, and the `Tests` job has to be green before a pull request can be merged. To try a change before it reaches `main`, point the images at `:staging` in `docker-compose.override.yml`:
 

@@ -98,6 +98,12 @@ DEVICE_ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 DEVICE_ID_RE      = re.compile(DEVICE_ID_PATTERN)
 
 
+# What a Ring camera's id looks like (its MAC address). Much stricter than the
+# check above: it tells Ring streams from others in a shared go2rtc, where a
+# Tapo stream may just as well end in "/garden_live".
+RING_CAMERA_ID_RE = re.compile(r"[0-9a-f]{12}", re.IGNORECASE)
+
+
 def valid_device_id(device_id: str) -> bool:
     return bool(DEVICE_ID_RE.fullmatch(device_id or ""))
 def _app_version() -> str:
@@ -161,6 +167,7 @@ SETTINGS_DEFAULTS: dict = {
     "ha_entity_filter":          "",   # comma-separated match terms, blank = ring,doorbell
     "camera_names":              {},   # device_id → friendly name
     "disabled_cameras":          [],   # device_ids the user switched off
+    "show_other_cameras":        True, # go2rtc streams that are not from Ring
 }
 
 
@@ -747,7 +754,7 @@ def sync_go2rtc_credentials() -> None:
     except Exception as e:
         print(f"Credential sync error: {e}")
 
-def apply_camera_selection(selections: list) -> dict:
+def apply_camera_selection(selections: list, show_other_cameras: bool | None = None) -> dict:
     """Write the user's camera choices to go2rtc.yaml and the running go2rtc.
 
     Only entries for the given devices are touched — comments and hand-written
@@ -757,10 +764,10 @@ def apply_camera_selection(selections: list) -> dict:
     edits the same file.
     """
     with _discovery_lock:
-        return _apply_camera_selection(selections)
+        return _apply_camera_selection(selections, show_other_cameras)
 
 
-def _apply_camera_selection(selections: list) -> dict:
+def _apply_camera_selection(selections: list, show_other_cameras: bool | None) -> dict:
     ensure_go2rtc_config()
     settings = load_settings()
     names: dict[str, str] = dict(settings.get("camera_names") or {})
@@ -828,6 +835,8 @@ def _apply_camera_selection(selections: list) -> dict:
 
     settings["camera_names"] = names
     settings["disabled_cameras"] = sorted(disabled)
+    if show_other_cameras is not None:
+        settings["show_other_cameras"] = show_other_cameras
     save_settings(settings)
 
     _discovered_devices.update(s.device_id for s in selections if s.enabled)
@@ -1236,6 +1245,7 @@ class CameraSelection(BaseModel):
 
 class CameraSelectionRequest(BaseModel):
     cameras: list[CameraSelection]
+    show_other_cameras: bool | None = None   # None: keep the stored choice
 
 # bcrypt only looks at the first 72 bytes, and bcrypt 5 raises ValueError
 # beyond that, which surfaced as an HTTP 500.
@@ -1640,7 +1650,9 @@ def camera_config_list() -> list[dict]:
 
     chime_ids = {d for d, s in device_states.items() if s.get("type") == "chime"}
     camera_ids = ({d for d, s in device_states.items() if s.get("type") == "camera"}
-                  | set(go2rtc_streams().values())
+                  # Not every "…_live" stream is from Ring: saving the list would
+                  # add a dead ring-mqtt stream for each one that is not.
+                  | {d for d in go2rtc_streams().values() if is_ring_camera(d)}
                   | set(names) | disabled) - chime_ids
 
     def named(device_id: str) -> str:
@@ -1671,7 +1683,8 @@ async def get_camera_config():
 async def save_camera_config(req: CameraSelectionRequest):
     # File I/O plus a go2rtc API call per camera (5 s timeout each): on the
     # event loop, an unreachable go2rtc froze every request and WebSocket.
-    return await asyncio.to_thread(apply_camera_selection, req.cameras)
+    return await asyncio.to_thread(
+        apply_camera_selection, req.cameras, req.show_other_cameras)
 
 
 @app.get("/api/setup/discovered")
@@ -1813,6 +1826,17 @@ async def ring_verify(req: RingVerifyRequest):
 
 # ── Cameras ───────────────────────────────────────────────────────────────────
 
+def is_ring_camera(device_id: str | None) -> bool:
+    """Whether a go2rtc stream belongs to a Ring camera.
+
+    The id alone is enough, so a Ring camera stays visible while ring-mqtt is
+    down. Ids of another shape count once ring-mqtt has announced them.
+    """
+    return bool(device_id) and (
+        RING_CAMERA_ID_RE.fullmatch(device_id) is not None
+        or device_states.get(device_id, {}).get("type") == "camera")
+
+
 @app.get("/api/cameras")
 async def get_cameras():
     # go2rtc uses lazy RTSP connections: producers is only populated while a stream
@@ -1820,7 +1844,9 @@ async def get_cameras():
     # available regardless of whether anyone is currently streaming.
     await asyncio.to_thread(sync_go2rtc_credentials_if_changed)
     yaml_device_ids = await asyncio.to_thread(go2rtc_streams)
-    friendly_names = load_settings().get("camera_names") or {}
+    settings = load_settings()
+    friendly_names = settings.get("camera_names") or {}
+    show_others = settings.get("show_other_cameras", True)
 
     try:
         async with httpx.AsyncClient(timeout=5) as client:
@@ -1835,6 +1861,8 @@ async def get_cameras():
                         if m:
                             device_id = m.group(1)
                             break
+                if not show_others and not is_ring_camera(device_id):
+                    continue
                 label = friendly_names.get(device_id) if device_id else None
                 if not label and device_id and name == f"camera_{device_id[-6:]}":
                     # Added automatically and never named, same as in the wizard.
@@ -1902,6 +1930,7 @@ async def get_settings():
         "low_battery_threshold":     s.get("low_battery_threshold", 20),
         "notify_on_connection_lost": s.get("notify_on_connection_lost", True),
         "ha_entity_filter": s.get("ha_entity_filter", ""),
+        "show_other_cameras": s.get("show_other_cameras", True),
         "app_password_set": bool(s.get("app_password_hash")),
     }
 

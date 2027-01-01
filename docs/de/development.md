@@ -8,7 +8,7 @@
 |---|---|---|
 | `staging` | Lint, Tests + Typecheck, dann Build | `ghcr.io/…:staging` |
 | `main` | Lint, Tests + Typecheck, dann Build | `ghcr.io/…:main` und `:latest` |
-| Tag `v*` | – | `:1.6.0`, `:1.6` + GitHub-Release |
+| Tag `v*` | – | `:1.7.0`, `:1.7` + GitHub-Release |
 
 `main` ist geschützt: keine direkten Pushes, und der Job `Tests` muss grün sein, bevor ein Pull Request gemergt werden kann. Um eine Änderung vor `main` auszuprobieren, zeig die Images in `docker-compose.override.yml` auf `:staging`:
 
