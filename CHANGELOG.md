@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- go2rtc 1.11.0 (was 1.9.15), with a rewritten browser player and several fixes for Safari ([#28](https://github.com/m4rcelnoel/ring-off/issues/28)). Run `git pull` before `docker compose pull` to get it, and reload open Ring Off tabs afterwards.
+- Updated FastAPI, Starlette and the UI components.
+
 ## [1.6.0] - 2026-12-29
 
 ### Upgrading
