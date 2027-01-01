@@ -1,4 +1,5 @@
 import { Bell, Wifi } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { DeviceState } from '@/types'
 
 interface Props {
@@ -11,6 +12,13 @@ function signalColor(signal: number) {
 }
 
 export default function ChimeCard({ deviceState, name }: Props) {
+  const { t } = useTranslation()
+  // Ring's own wording, always English. Anything else, such as a version
+  // number, is shown as reported.
+  const firmware = deviceState.firmware?.trim().toLowerCase() === 'up to date'
+    ? t('devices.firmware_current')
+    : deviceState.firmware
+
   return (
     <div className="flex items-center gap-3 px-4 py-3 border-b border-border last:border-0">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
@@ -31,8 +39,8 @@ export default function ChimeCard({ deviceState, name }: Props) {
           )}
         </div>
       </div>
-      {deviceState.firmware && (
-        <span className="text-[10px] text-muted-foreground shrink-0">{deviceState.firmware}</span>
+      {firmware && (
+        <span className="text-[10px] text-muted-foreground shrink-0">{firmware}</span>
       )}
     </div>
   )

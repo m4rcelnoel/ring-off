@@ -72,6 +72,7 @@ docker compose up -d
 | `RING_MQTT_STATE` | webapp | neben `RING_MQTT_CONFIG` | Zustandsdatei von ring-mqtt (`ring-state.json`), in die der Ring-Refresh-Token geschrieben wird. |
 | `SETTINGS_FILE` | webapp, recorder | `/app/data/settings.json` | Einstellungen aus der Weboberfläche. Der Recorder liest sie (nur lesend) für die Aufnahmeoptionen. |
 | `EVENTS_FILE` | webapp | neben `SETTINGS_FILE` | Gespeicherte Ereignisliste (`events.json`). |
+| `DEVICES_FILE` | webapp | neben `SETTINGS_FILE` | Zuletzt gemeldeter Akkustand, WLAN-Signal und Gongs (`devices.json`). |
 | `SNAPSHOT_DIR` | webapp | neben `SETTINGS_FILE` | Gespeicherte Vorschaubilder der Kameras (`snapshots/`). |
 | `GO2RTC_CONFIG` | webapp | `/config/go2rtc.yaml` | Config-Datei von go2rtc, von der Webapp gepflegt. |
 | `STATIC_DIR` | webapp | `static` | Gebautes Frontend. Wird übersprungen, wenn es fehlt, damit das Backend in der Entwicklung auch ohne läuft. |

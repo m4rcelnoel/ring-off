@@ -26,6 +26,7 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "SETTINGS_FILE", tmp_path / "webapp" / "settings.json")
     monkeypatch.setattr(main, "VIDEO_PATH", tmp_path / "videos")
     monkeypatch.setattr(main, "EVENTS_FILE", tmp_path / "webapp" / "events.json")
+    monkeypatch.setattr(main, "DEVICES_FILE", tmp_path / "webapp" / "devices.json")
     monkeypatch.setattr(main, "SNAPSHOT_DIR", tmp_path / "webapp" / "snapshots")
     monkeypatch.setattr(main, "RTSP_USER", "")
     monkeypatch.setattr(main, "RTSP_PASS", "")
@@ -47,6 +48,7 @@ def app(tmp_path, monkeypatch):
 
     main.events.clear()
     main.device_states.clear()
+    main._device_seen.clear()
     main.snapshots.clear()
     main.motion_attrs.clear()
     main.ws_clients.clear()
